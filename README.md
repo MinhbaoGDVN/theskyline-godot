@@ -105,7 +105,7 @@ Bản macOS chưa có preset vì cần máy Mac để ký và notarize.
 - **Đổ bóng** dùng vật liệu không chiếu sáng với màu tính sẵn. Xe dùng vật liệu không chiếu sáng với màu từ file MTL, nên trông phẳng hơn bản Rust.
 - **Ngẫu nhiên** khác bản Rust, nên thành phố và hành vi NPC không giống hệt bản gốc dù cùng hạt giống.
 
-## Đã biết (Alpha 1.0.0)
+## Đã biết (Alpha 1.0.1)
 
 - Discord Rich Presence chưa có.
 - Trực thăng chưa có model riêng, vẫn vẽ bằng code.

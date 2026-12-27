@@ -63,17 +63,17 @@ static func _draw_shadows(g: Game) -> void:
 static func _draw_dynamic(g: Game) -> void:
 	var verts := MeshBuilder.new()
 
-	# Xe NPC: node đặt sẵn trong pool, chỉ cập nhật transform và hiển thị
-	for i in range(g.traffic_nodes.size()):
-		var tn: Node3D = g.traffic_nodes[i]
-		if i < g.traffic.size():
-			var n = g.traffic[i]
-			var vis: bool = g.cam.visible(n.position() + Vector3(0.0, 1.0, 0.0), 4.0)
-			tn.visible = vis
-			if vis:
-				tn.transform = n.transform()
-		else:
-			tn.visible = false
+	# Xe NPC: đặt các xe trong tầm nhìn lên đầu MultiMesh, số lượng hiển thị = số xe đó
+	var mm := g.traffic_mm.multimesh
+	var k := 0
+	for n in g.traffic:
+		if k >= mm.instance_count:
+			break
+		var pos_n: Vector3 = n.position()
+		if g.cam.visible(pos_n + Vector3(0.0, 1.0, 0.0), 4.0):
+			mm.set_instance_transform(k, n.transform())
+			k += 1
+	mm.visible_instance_count = k
 
 	# Xe của người chơi: scene OBJ; trực thăng vẫn vẽ bằng CPU vì chưa có scene
 	for i in range(g.vehicles.size()):

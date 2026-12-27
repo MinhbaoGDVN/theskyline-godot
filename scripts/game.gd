@@ -101,7 +101,7 @@ var tracer_node: MeshInstance3D
 var tracer_mesh: ImmediateMesh
 ## Node xe dùng scene OBJ có sẵn (GPU vẽ, CPU chỉ đặt transform). Trực thăng không có scene nên vẫn vẽ bằng CPU.
 var vehicle_nodes: Array = []
-var traffic_nodes: Array = []
+var traffic_mm: MultiMeshInstance3D = null
 const VEHICLE_SCENES := {
 	Vehicle.Kind.CAR: "res://scenes/models/car.tscn",
 	Vehicle.Kind.BIKE: "res://scenes/models/bike.tscn",
@@ -148,21 +148,30 @@ func _ready() -> void:
 
 
 func _setup_nodes() -> void:
+	# Xe: mỗi loại là một mesh đã gộp (một draw call), không phải scene có nhiều surface
 	for v in vehicles:
 		if VEHICLE_SCENES.has(v.kind):
-			var vn := (load(VEHICLE_SCENES[v.kind]) as PackedScene).instantiate() as Node3D
-			Render.unshade(vn)
-			add_child(vn)
-			vehicle_nodes.append(vn)
+			var src := _first_mesh(load(VEHICLE_SCENES[v.kind]) as PackedScene)
+			var mi := MeshInstance3D.new()
+			mi.mesh = Render.merge_model(src)
+			mi.material_override = Render.model_material()
+			add_child(mi)
+			vehicle_nodes.append(mi)
 		else:
 			vehicle_nodes.append(null)
-	var car_scene := load(VEHICLE_SCENES[Vehicle.Kind.CAR]) as PackedScene
-	for i in range(TRAFFIC_POOL):
-		var tn := car_scene.instantiate() as Node3D
-		Render.unshade(tn)
-		add_child(tn)
-		traffic_nodes.append(tn)
+	# NPC: MultiMesh dùng chung một mesh xe, vẽ cả đàn trong một draw call
+	var car_mesh := Render.merge_model(_first_mesh(load(VEHICLE_SCENES[Vehicle.Kind.CAR]) as PackedScene))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = car_mesh
+	mm.instance_count = TRAFFIC_POOL
+	mm.visible_instance_count = 0
+	traffic_mm = MultiMeshInstance3D.new()
+	traffic_mm.multimesh = mm
+	traffic_mm.material_override = Render.model_material()
+	add_child(traffic_mm)
 
+	## Node bóng, mesh động và vệt đạn (dựng mỗi frame trong game_draw.gd)
 	shadow_node = MeshInstance3D.new()
 	shadow_node.material_override = Shadow.get_material()
 	add_child(shadow_node)
@@ -179,6 +188,15 @@ func _setup_nodes() -> void:
 	tm.vertex_color_use_as_albedo = true
 	tracer_node.material_override = tm
 	add_child(tracer_node)
+
+
+
+static func _first_mesh(scene: PackedScene) -> Mesh:
+	var root_node := scene.instantiate()
+	var mi := root_node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var m := mi.mesh
+	root_node.free()
+	return m
 
 
 ## Nạp tiến trình đã lưu (nếu có)

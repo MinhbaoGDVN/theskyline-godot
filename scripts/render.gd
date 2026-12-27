@@ -28,6 +28,64 @@ static func vertex_material() -> StandardMaterial3D:
 static var _light: Vector3 = Vector3(0.4, 0.8, 0.3).normalized()
 
 
+static var _model_mat: StandardMaterial3D = null
+
+
+## Vật liệu cho mô hình xe nhập từ OBJ sau khi gộp: màu theo đỉnh, không chiếu sáng, hai mặt.
+static func model_material() -> StandardMaterial3D:
+	if _model_mat == null:
+		_model_mat = StandardMaterial3D.new()
+		_model_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_model_mat.vertex_color_use_as_albedo = true
+		_model_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _model_mat
+
+
+## Gộp mọi surface của một mesh nhập từ OBJ thành MỘT surface, màu lấy từ albedo của vật liệu cũ.
+## Lý do: mỗi surface là một draw call. Xe có khoảng 21 surface, nên gộp giảm số draw call đáng kể.
+static func merge_model(src: Mesh) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for si in range(src.get_surface_count()):
+		var arrs: Array = src.surface_get_arrays(si)
+		var v: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+		var ind = arrs[Mesh.ARRAY_INDEX]
+		var mat := src.surface_get_material(si) as StandardMaterial3D
+		var col: Color = mat.albedo_color if mat != null else Color.WHITE
+		var base := verts.size()
+		verts.append_array(v)
+		for _i in range(v.size()):
+			cols.append(col)
+		if ind != null:
+			for k in ind:
+				idx.append(base + int(k))
+		else:
+			for k in range(v.size()):
+				idx.append(base + k)
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.surface_set_material(0, model_material())
+	return out
+
+
+static var _building_mat: StandardMaterial3D = null
+
+
+## Vật liệu cho nhà: vẽ hai mặt. Camera bám xe có thể đi vào trong chân đế tòa nhà (camera không va chạm),
+## khi đó mặt tường quay về phía camera là mặt sau và sẽ biến mất, chỉ còn cửa sổ và bầu trời.
+static func building_material() -> StandardMaterial3D:
+	if _building_mat == null:
+		_building_mat = vertex_material().duplicate()
+		_building_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _building_mat
+
+
 static func light_dir() -> Vector3:
 	return _light
 

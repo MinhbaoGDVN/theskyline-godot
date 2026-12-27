@@ -13,6 +13,7 @@ var rgb: Color = Color.WHITE
 var hp: float = 0.0
 ## Đỉnh của tòa (thân, cửa sổ, mái, chân đế)
 var verts: MeshBuilder = MeshBuilder.new()
+var win: MeshBuilder = MeshBuilder.new()
 var shadow: MeshBuilder = MeshBuilder.new()
 var center: Vector3 = Vector3.ZERO
 var size: Vector3 = Vector3.ZERO
@@ -22,6 +23,8 @@ var cell: Vector2i = Vector2i.ZERO
 ## Dựng lại đỉnh theo máu còn lại (tòa bị hư hại tối đi). City sẽ dựng lại ô tương ứng.
 func rebake() -> void:
 	var dim: float = 0.45 + 0.55 * clampf(hp / Config.BUILDING_HP, 0.0, 1.0)
-	verts = City.building_verts(center, size, rgb, dim)
+	var w := MeshBuilder.new()
+	verts = City.building_verts(center, size, rgb, dim, w)
+	win = w
 
 # === End of file ===

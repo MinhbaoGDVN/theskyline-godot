@@ -29,6 +29,8 @@ var buildings: Array = []
 var _shadow_node: MeshInstance3D = null
 ## Mỗi ô 3x3 khối là một mesh duy nhất. Ô (Vector2i) -> MeshInstance3D
 var _cell_nodes: Dictionary = {}
+## Mesh xa (chỉ có tường) của từng ô
+var _cell_far: Dictionary = {}
 ## Các ô cần dựng lại, thực hiện ở _process
 var _dirty: Dictionary = {}
 ## Tăng mỗi khi danh sách nhà thay đổi
@@ -48,8 +50,13 @@ static func window(out: MeshBuilder, center: Vector3, along: Vector3, normal: Ve
 
 
 ## Toàn bộ đỉnh của một tòa: chân đế, thân, mái, cửa sổ
-static func building_verts(c: Vector3, s: Vector3, rgb: Color, dim: float) -> MeshBuilder:
+## Khoảng cách chuyển từ mesh có cửa sổ (gần) sang mesh chỉ có khối tường (xa)
+const LOD_NEAR: float = 260.0
+
+## Trả về đỉnh thân nhà. Cửa sổ ghi vào `win` nếu có, không thì vào chung đỉnh thân.
+static func building_verts(c: Vector3, s: Vector3, rgb: Color, dim: float, win = null) -> MeshBuilder:
 	var v := MeshBuilder.new()
+	var wdst: MeshBuilder = win if win != null else v
 	var hx := s.x * 0.5
 	var hz := s.z * 0.5
 
@@ -69,12 +76,12 @@ static func building_verts(c: Vector3, s: Vector3, rgb: Color, dim: float) -> Me
 		var y := 3.0 + j * 4.0
 		for i in range(nx):
 			var x := c.x - hx + 2.0 + i * 4.0
-			window(v, Vector3(x, y, c.z + hz + 0.12), Vector3(1, 0, 0), Vector3(0, 0, 1), is_lit(i, j, seed_v))
-			window(v, Vector3(x, y, c.z - hz - 0.12), Vector3(1, 0, 0), Vector3(0, 0, -1), is_lit(i, j, seed_v + 1))
+			window(wdst, Vector3(x, y, c.z + hz + 0.12), Vector3(1, 0, 0), Vector3(0, 0, 1), is_lit(i, j, seed_v))
+			window(wdst, Vector3(x, y, c.z - hz - 0.12), Vector3(1, 0, 0), Vector3(0, 0, -1), is_lit(i, j, seed_v + 1))
 		for k in range(nz):
 			var z := c.z - hz + 2.0 + k * 4.0
-			window(v, Vector3(c.x + hx + 0.12, y, z), Vector3(0, 0, 1), Vector3(1, 0, 0), is_lit(k, j, seed_v + 2))
-			window(v, Vector3(c.x - hx - 0.12, y, z), Vector3(0, 0, 1), Vector3(-1, 0, 0), is_lit(k, j, seed_v + 3))
+			window(wdst, Vector3(c.x + hx + 0.12, y, z), Vector3(0, 0, 1), Vector3(1, 0, 0), is_lit(k, j, seed_v + 2))
+			window(wdst, Vector3(c.x - hx - 0.12, y, z), Vector3(0, 0, 1), Vector3(-1, 0, 0), is_lit(k, j, seed_v + 3))
 	return v
 
 
@@ -100,7 +107,9 @@ static func make_building(c: Vector2, hw: float, hd: float) -> Building:
 	b.top = h
 	b.rgb = rgb
 	b.hp = Config.BUILDING_HP
-	b.verts = building_verts(center, size, rgb, 1.0)
+	var win := MeshBuilder.new()
+	b.verts = building_verts(center, size, rgb, 1.0, win)
+	b.win = win
 	b.shadow = shadow
 	b.center = center
 	b.size = size
@@ -183,23 +192,37 @@ func _flush() -> void:
 
 
 func _rebuild_cell(cell: Vector2i) -> void:
-	var mb := MeshBuilder.new()
+	var full := MeshBuilder.new()
+	var solid := MeshBuilder.new()
 	for b in buildings:
 		if b.cell == cell:
-			mb.append_builder(b.verts)
-	if mb.size() == 0:
-		if _cell_nodes.has(cell):
-			_cell_nodes[cell].queue_free()
-			_cell_nodes.erase(cell)
+			solid.append_builder(b.verts)
+			full.append_builder(b.verts)
+			full.append_builder(b.win)
+	if solid.size() == 0:
+		_drop_cell_node(_cell_nodes, cell)
+		_drop_cell_node(_cell_far, cell)
 		return
-	if not _cell_nodes.has(cell):
+	_set_cell_node(_cell_nodes, cell, full, 0.0, LOD_NEAR)
+	_set_cell_node(_cell_far, cell, solid, LOD_NEAR, Config.DRAW_DIST)
+
+
+func _set_cell_node(nodes: Dictionary, cell: Vector2i, mb: MeshBuilder, vis_begin: float, vis_end: float) -> void:
+	if not nodes.has(cell):
 		var mi := MeshInstance3D.new()
-		mi.material_override = Render.vertex_material()
-		# Ẩn ô khi xa, giống khoảng vẽ DRAW_DIST của bản Rust
-		mi.visibility_range_end = Config.DRAW_DIST
+		mi.material_override = Render.building_material()
 		add_child(mi)
-		_cell_nodes[cell] = mi
-	_cell_nodes[cell].mesh = Render.mesh_from(mb)
+		nodes[cell] = mi
+	var node: MeshInstance3D = nodes[cell]
+	node.visibility_range_begin = vis_begin
+	node.visibility_range_end = vis_end
+	node.mesh = Render.mesh_from(mb)
+
+
+func _drop_cell_node(nodes: Dictionary, cell: Vector2i) -> void:
+	if nodes.has(cell):
+		nodes[cell].queue_free()
+		nodes.erase(cell)
 
 
 ## Điểm p (mặt phẳng xz), bán kính r: đỉnh cao nhất của các toà bao quanh, hoặc null nếu không có
@@ -279,7 +302,8 @@ func add_band(c: Vector2, hw: float, hd: float, y0: float, y1: float, rgb: Color
 	Shadow.push_shadow(shadow, Shadow.box_corners(Vector3(mn.x, 0.0, mn.y), Vector3(mx.x, y1, mx.y)))
 	var v := MeshBuilder.new()
 	Render.push_box(v, center, size, rgb)
-	band_windows(v, c, hw, hd, y0, y1, win_from)
+	var win := MeshBuilder.new()
+	band_windows(win, c, hw, hd, y0, y1, win_from)
 
 	var b := Building.new()
 	b.min = mn
@@ -288,6 +312,7 @@ func add_band(c: Vector2, hw: float, hd: float, y0: float, y1: float, rgb: Color
 	b.rgb = rgb
 	b.hp = hp
 	b.verts = v
+	b.win = win
 	b.shadow = shadow
 	b.center = center
 	b.size = size
