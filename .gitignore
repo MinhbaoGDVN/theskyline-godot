@@ -1,0 +1,20 @@
+# Cache và file do Godot tự sinh
+.godot/
+*.translation
+
+# Bản xuất (build) không đưa lên git
+/build/
+/export/
+
+# Dữ liệu lưu của người chơi (nếu có copy trong project)
+save*.txt
+*.bak1
+*.bak2
+*.bak3
+
+# Editor và hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp

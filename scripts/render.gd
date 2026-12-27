@@ -1,0 +1,135 @@
+# Ported from: src/render.rs
+# Ghi chú khác biệt:
+#   - Đổ bóng theo đỉnh (baked vertex color) được giữ nguyên bằng công thức gốc.
+#     Vật liệu Godot là StandardMaterial3D UNSHADED + vertex_color_use_as_albedo,
+#     tương đương material mặc định không chiếu sáng của macroquad.
+#   - Mat4 -> Transform3D (đủ cho translation, scale, rotation trong dự án).
+#   - Vertex không có chỉ số: Godot hỗ trợ mesh lớn, nhưng vẫn giữ MAX_VERTS để chia chunk như bản gốc.
+class_name Render
+extends RefCounted
+
+## Số đỉnh tối đa cho một lần vẽ (chia hết cho 3, dưới giới hạn macroquad)
+const MAX_VERTS: int = 4998
+
+static var _vertex_mat: StandardMaterial3D = null
+
+
+## Vật liệu dùng màu theo đỉnh, không chiếu sáng (màu đã được đổ bóng sẵn khi dựng mesh)
+static func vertex_material() -> StandardMaterial3D:
+	if _vertex_mat == null:
+		_vertex_mat = StandardMaterial3D.new()
+		_vertex_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_vertex_mat.vertex_color_use_as_albedo = true
+	return _vertex_mat
+
+
+## Hướng ánh sáng, chuẩn hoá một lần (trước đây chuẩn hoá mỗi lần gọi shade)
+static var _light: Vector3 = Vector3(0.4, 0.8, 0.3).normalized()
+
+
+static func light_dir() -> Vector3:
+	return _light
+
+
+## Đổ bóng đơn giản theo hướng pháp tuyến
+static func shade(rgb: Color, n: Vector3) -> Color:
+	var lit: float = 0.45 + 0.55 * maxf(n.dot(_light), 0.0)
+	return Color(minf(rgb.r * lit, 1.0), minf(rgb.g * lit, 1.0), minf(rgb.b * lit, 1.0), 1.0)
+
+
+## Thêm một tứ giác (2 tam giác) với màu đã đổ bóng
+static func quad(out: MeshBuilder, q: Array, n: Vector3, rgb: Color) -> void:
+	var c := shade(rgb, n)
+	for i in [0, 1, 2, 0, 2, 3]:
+		out.push(q[i], c)
+
+
+## Thêm một hình hộp (36 đỉnh)
+static func push_box(out: MeshBuilder, c: Vector3, s: Vector3, rgb: Color) -> void:
+	var h := s * 0.5
+	var x0 := c.x - h.x
+	var x1 := c.x + h.x
+	var y0 := c.y - h.y
+	var y1 := c.y + h.y
+	var z0 := c.z - h.z
+	var z1 := c.z + h.z
+	quad(out, [Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x1, y0, z1)], Vector3(1, 0, 0), rgb)
+	quad(out, [Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(x0, y0, z0)], Vector3(-1, 0, 0), rgb)
+	quad(out, [Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0)], Vector3(0, 1, 0), rgb)
+	quad(out, [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1)], Vector3(0, -1, 0), rgb)
+	quad(out, [Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)], Vector3(0, 0, 1), rgb)
+	quad(out, [Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0)], Vector3(0, 0, -1), rgb)
+
+
+## Thêm một hình hộp đã biến đổi bằng Transform3D (tương đương push_box rồi transform từng đỉnh).
+## Chỉ biến đổi 8 góc và tính pháp tuyến theo basis, nhanh hơn nhiều so với biến đổi 36 đỉnh.
+## Kết quả hình học giống hệt push_box + transform (kiểm tra trong tests/audit_rules.gd).
+static func push_box_xf(out: MeshBuilder, xf: Transform3D, c: Vector3, s: Vector3, rgb: Color) -> void:
+	var h := s * 0.5
+	var x0 := c.x - h.x
+	var x1 := c.x + h.x
+	var y0 := c.y - h.y
+	var y1 := c.y + h.y
+	var z0 := c.z - h.z
+	var z1 := c.z + h.z
+	var b := xf.basis
+	var p000 := xf * Vector3(x0, y0, z0)
+	var p100 := xf * Vector3(x1, y0, z0)
+	var p010 := xf * Vector3(x0, y1, z0)
+	var p110 := xf * Vector3(x1, y1, z0)
+	var p001 := xf * Vector3(x0, y0, z1)
+	var p101 := xf * Vector3(x1, y0, z1)
+	var p011 := xf * Vector3(x0, y1, z1)
+	var p111 := xf * Vector3(x1, y1, z1)
+	# Cùng thứ tự đỉnh và pháp tuyến như push_box. Ghi thẳng vào out, không tạo mảng trung gian.
+	_face(out, p100, p110, p111, p101, b * Vector3(1, 0, 0), rgb)
+	_face(out, p001, p011, p010, p000, b * Vector3(-1, 0, 0), rgb)
+	_face(out, p010, p011, p111, p110, b * Vector3(0, 1, 0), rgb)
+	_face(out, p000, p100, p101, p001, b * Vector3(0, -1, 0), rgb)
+	_face(out, p001, p101, p111, p011, b * Vector3(0, 0, 1), rgb)
+	_face(out, p100, p000, p010, p110, b * Vector3(0, 0, -1), rgb)
+
+
+## Một mặt tứ giác (2 tam giác), pháp tuyến n đã biến đổi
+static func _face(out: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, rgb: Color) -> void:
+	var col := shade(rgb, n.normalized() if n.length_squared() > 0.0 else Vector3.ZERO)
+	out.push(a, col)
+	out.push(b, col)
+	out.push(c, col)
+	out.push(a, col)
+	out.push(c, col)
+	out.push(d, col)
+
+
+## Thêm một model OBJ đã xoay/tịnh tiến/co giãn
+static func push_model(out: MeshBuilder, parts: Array, m: Transform3D) -> void:
+	for part in parts:
+		for i in range(part.pos.size()):
+			var wp: Vector3 = m * part.pos[i]
+			var wn: Vector3 = m.basis * part.nor[i]
+			wn = wn.normalized() if wn.length_squared() > 0.0 else Vector3.ZERO
+			out.push(wp, shade(part.color, wn))
+
+
+## Tạo ArrayMesh từ một MeshBuilder (một surface, tam giác)
+static func mesh_from(b: MeshBuilder) -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = b.pos
+	arrays[Mesh.ARRAY_COLOR] = b.col
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Chia danh sách đỉnh thành các mesh không vượt MAX_VERTS
+static func chunk_meshes(b: MeshBuilder) -> Array:
+	var out: Array = []
+	var i := 0
+	while i < b.size():
+		var end := mini(i + MAX_VERTS, b.size())
+		out.append(mesh_from(b.slice_builder(i, end)))
+		i = end
+	return out
+
+# === End of file ===

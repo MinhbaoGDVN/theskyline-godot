@@ -1,0 +1,75 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/models/car.tscn" id="1_car"]
+[ext_resource type="PackedScene" path="res://scenes/models/bike.tscn" id="2_bike"]
+[ext_resource type="PackedScene" path="res://scenes/models/plane.tscn" id="3_plane"]
+[ext_resource type="PackedScene" path="res://scenes/models/tank.tscn" id="4_tank"]
+[ext_resource type="PackedScene" path="res://scenes/models/pistol.tscn" id="5_pistol"]
+[ext_resource type="PackedScene" path="res://scenes/models/road.tscn" id="6_road"]
+[ext_resource type="PackedScene" path="res://scenes/models/cube.tscn" id="7_cube"]
+[ext_resource type="PackedScene" path="res://scenes/models/house_box.tscn" id="8_house_box"]
+[ext_resource type="PackedScene" path="res://scenes/models/house_flat.tscn" id="9_house_flat"]
+[ext_resource type="PackedScene" path="res://scenes/models/house_gable.tscn" id="10_house_gable"]
+[ext_resource type="PackedScene" path="res://scenes/models/house_tower.tscn" id="11_house_tower"]
+[ext_resource type="PackedScene" path="res://scenes/models/house_wide.tscn" id="12_house_wide"]
+
+[sub_resource type="Environment" id="env_1"]
+background_mode = 1
+background_color = Color(0.55, 0.7, 0.85, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.8, 0.6, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 14, 40)
+rotation = Vector3(-0.25, 0, 0)
+fov = 60.0
+near = 2.0
+far = 2200.0
+current = true
+
+[node name="car" parent="." instance=ExtResource("1_car")]
+position = Vector3(-60, 0, 0)
+
+[node name="bike" parent="." instance=ExtResource("2_bike")]
+position = Vector3(-48, 0, 0)
+
+[node name="plane" parent="." instance=ExtResource("3_plane")]
+position = Vector3(-36, 0, 0)
+
+[node name="tank" parent="." instance=ExtResource("4_tank")]
+position = Vector3(-24, 0, 0)
+
+[node name="pistol" parent="." instance=ExtResource("5_pistol")]
+position = Vector3(-12, 0, 0)
+
+[node name="road" parent="." instance=ExtResource("6_road")]
+position = Vector3(0, 0, 0)
+
+[node name="cube" parent="." instance=ExtResource("7_cube")]
+position = Vector3(12, 0, 0)
+
+[node name="house_box" parent="." instance=ExtResource("8_house_box")]
+position = Vector3(24, 0, 0)
+
+[node name="house_flat" parent="." instance=ExtResource("9_house_flat")]
+position = Vector3(36, 0, 0)
+
+[node name="house_gable" parent="." instance=ExtResource("10_house_gable")]
+position = Vector3(48, 0, 0)
+
+[node name="house_tower" parent="." instance=ExtResource("11_house_tower")]
+position = Vector3(60, 0, 0)
+
+[node name="house_wide" parent="." instance=ExtResource("12_house_wide")]
+position = Vector3(72, 0, 0)
+
