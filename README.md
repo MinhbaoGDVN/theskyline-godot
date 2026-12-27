@@ -1,6 +1,6 @@
 # The Skyline
 
-**Phiên bản: Alpha 1.0.0**
+**Phiên bản: Alpha 1.0.1**
 
 Game lái xe thế giới mở. Lái ô tô, xe máy, máy bay, trực thăng và xe tăng quanh một thành phố 3D.
 
@@ -12,7 +12,7 @@ Bản gốc viết bằng Rust + Macroquad. Bản này được port sang **Godo
 
 ## Tải về
 
-Bản Alpha 1.0.0 là bản chơi thử đầu tiên. Có thể còn lỗi và thiếu tính năng, xem mục *Đã biết* bên dưới.
+Bản Alpha 1.0.1 là bản chơi thử đầu tiên. Có thể còn lỗi và thiếu tính năng, xem mục *Đã biết* bên dưới.
 
 Xem mục **Releases** trên GitHub để tải bản build cho Windows và Linux. Không cần cài đặt thêm.
 

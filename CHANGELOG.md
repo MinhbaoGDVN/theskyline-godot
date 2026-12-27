@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 (Alpha) – tối ưu hiệu năng
+
+### Sửa
+- Đường giao nhau, nhà và xe hiển thị đúng từ mọi góc. Nguyên nhân: thứ tự đỉnh ngược với quy ước mặt trước của Godot (kim đồng hồ), nên mặt ngoài bị cull.
+- Mọi tam giác đã được kiểm tra thứ tự đỉnh, và bật lại back-face culling để giảm tải GPU.
+
+### Tối ưu
+- Nhà được gom theo ô 3×3 khối: số node giảm từ khoảng 676 xuống khoảng 129, số draw call giảm.
+- Minimap: lớp nền (đường, nhà) được vẽ một lần thành texture, chỉ dựng lại khi thành phố thay đổi.
+- Mô hình xe và NPC dùng scene có sẵn; dân thường và hộp dựng bằng biến đổi 8 góc thay vì 36 đỉnh.
+- Tổng thời gian vẽ 3D trên CPU giảm từ khoảng 15 ms xuống khoảng 8 ms (đo trên phần mềm).
+
+## 1.0.0 (Alpha)
+
 ## 1.0.0 (Alpha)
 
 Bản port đầu tiên sang Godot 4.8 từ bản Rust/Macroquad 0.3.0.

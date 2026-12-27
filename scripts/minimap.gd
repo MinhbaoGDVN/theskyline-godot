@@ -13,52 +13,69 @@ const MARGIN: float = 14.0
 const HALF: float = 1900.0
 
 
+## Lớp nền (cỏ, đường, nhà) được vẽ một lần vào texture, chỉ dựng lại khi danh sách nhà thay đổi.
+## Trước đây mỗi frame lặp hàng trăm lệnh vẽ hình chữ nhật, gây tốn CPU không cần thiết.
+static var _base_tex: ImageTexture = null
+static var _base_rev: int = -1
+
+
+static func _px(v: float, s: float) -> float:
+	return (clampf(v, -HALF, HALF) + HALF) * s
+
+
+static func _bake(city: City) -> void:
+	var px := int(SIZE)
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.42, 0.61, 0.29, 1.0))
+	var s := SIZE / (2.0 * HALF)
+	var road_w := maxf(Config.ROAD * s, 1.5)
+	var road_c := Color(0.25, 0.25, 0.28, 1.0)
+	for k in range(-Config.GRID_N, Config.GRID_N + 1):
+		var p := k * Config.BLOCK
+		var cx := _px(p, s)
+		var y0 := _px(-Config.EXT, s)
+		var y1 := _px(Config.EXT, s)
+		img.fill_rect(Rect2i(int(cx - road_w * 0.5), int(y0), int(road_w), int(y1 - y0)), road_c)
+		var cz := _px(p, s)
+		var x0 := _px(-Config.EXT, s)
+		var x1 := _px(Config.EXT, s)
+		img.fill_rect(Rect2i(int(x0), int(cz - road_w * 0.5), int(x1 - x0), int(road_w)), road_c)
+	for bld in city.buildings:
+		var bx := _px(bld.min.x, s)
+		var bz := _px(bld.min.y, s)
+		var bw := maxf((bld.max.x - bld.min.x) * s, 1.0)
+		var bh := maxf((bld.max.y - bld.min.y) * s, 1.0)
+		var c: Color = bld.rgb
+		img.fill_rect(Rect2i(int(bx), int(bz), int(bw), int(bh)), Color(c.r, c.g, c.b, 1.0))
+	_base_tex = ImageTexture.create_from_image(img)
+	_base_rev = city.revision
+
+
 static func draw(ci: CanvasItem, city: City, vehicles: Array, active: int, traffic: Array) -> void:
 	var vp := ci.get_viewport_rect().size
 	var x0 := vp.x - SIZE - MARGIN
 	var y0 := MARGIN
 	var s := SIZE / (2.0 * HALF)
 
-	var to_map := func(x: float, z: float) -> Vector2:
-		return Vector2(x0 + (clampf(x, -HALF, HALF) + HALF) * s, y0 + (clampf(z, -HALF, HALF) + HALF) * s)
-
 	ci.draw_rect(Rect2(x0 - 4.0, y0 - 4.0, SIZE + 8.0, SIZE + 8.0), Color(0.0, 0.0, 0.0, 0.55))
-	ci.draw_rect(Rect2(x0, y0, SIZE, SIZE), Color(0.42, 0.61, 0.29, 1.0))
-
-	var road_w := maxf(Config.ROAD * s, 1.5)
-	var road_c := Color(0.25, 0.25, 0.28, 1.0)
-	# Đường lưới chỉ vẽ trong phạm vi thành phố (±EXT)
-	for k in range(-Config.GRID_N, Config.GRID_N + 1):
-		var p := k * Config.BLOCK
-		var a: Vector2 = to_map.call(p, 0.0)
-		var top: float = to_map.call(p, -Config.EXT).y
-		var bot: float = to_map.call(p, Config.EXT).y
-		ci.draw_rect(Rect2(a.x - road_w * 0.5, top, road_w, bot - top), road_c)
-		var b: Vector2 = to_map.call(0.0, p)
-		var left: float = to_map.call(-Config.EXT, p).x
-		var right: float = to_map.call(Config.EXT, p).x
-		ci.draw_rect(Rect2(left, b.y - road_w * 0.5, right - left, road_w), road_c)
-
-	for bld in city.buildings:
-		var a2: Vector2 = to_map.call(bld.min.x, bld.min.y)
-		var sz: Vector2 = (bld.max - bld.min) * s
-		var c: Color = bld.rgb
-		ci.draw_rect(Rect2(a2.x, a2.y, maxf(sz.x, 1.0), maxf(sz.y, 1.0)), Color(c.r, c.g, c.b, 1.0))
+	if _base_tex == null or _base_rev != city.revision:
+		_bake(city)
+	ci.draw_texture(_base_tex, Vector2(x0, y0))
 
 	for n in traffic:
 		var p3: Vector3 = n.position()
-		var q: Vector2 = to_map.call(p3.x, p3.z)
+		var q := Vector2(x0 + _px(p3.x, s), y0 + _px(p3.z, s))
 		ci.draw_circle(q, 1.8, Color(0.85, 0.85, 0.85, 1.0))
 
 	for i in range(vehicles.size()):
 		if i == active:
 			continue
 		var v: Vehicle = vehicles[i]
-		var qv: Vector2 = to_map.call(v.pos.x, v.pos.z)
+		var qv := Vector2(x0 + _px(v.pos.x, s), y0 + _px(v.pos.z, s))
 		ci.draw_circle(qv, 3.0, Color(1.0, 0.6, 0.1, 1.0))
 
 	var av: Vehicle = vehicles[active]
-	var p2: Vector2 = to_map.call(av.pos.x, av.pos.z)
+	var p2 := Vector2(x0 + _px(av.pos.x, s), y0 + _px(av.pos.z, s))
 	var f := Vector2(sin(av.heading), cos(av.heading))
 	var side := Vector2(-f.y, f.x)
 	ci.draw_colored_polygon(PackedVector2Array([p2 + f * 9.0, p2 - f * 5.0 + side * 5.0, p2 - f * 5.0 - side * 5.0]), Color.RED)

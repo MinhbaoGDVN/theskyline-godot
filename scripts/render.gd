@@ -20,8 +20,7 @@ static func vertex_material() -> StandardMaterial3D:
 		_vertex_mat = StandardMaterial3D.new()
 		_vertex_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_vertex_mat.vertex_color_use_as_albedo = true
-		# Hai mặt: thứ tự đỉnh của một số mesh không nhất quán, nên cull mặt sau làm mất mặt (đường, nhà trong suốt)
-		_vertex_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# Cull mặt sau được bật lại: thứ tự đỉnh đã được chuẩn hoá trong quad() và push_model()
 	return _vertex_mat
 
 
@@ -42,7 +41,10 @@ static func shade(rgb: Color, n: Vector3) -> Color:
 ## Thêm một tứ giác (2 tam giác) với màu đã đổ bóng
 static func quad(out: MeshBuilder, q: Array, n: Vector3, rgb: Color) -> void:
 	var c := shade(rgb, n)
-	for i in [0, 1, 2, 0, 2, 3]:
+	# Godot coi mặt trước là thứ tự KIM ĐỒNG HỒ: tích chéo (b-a)x(c-a) phải ngược hướng pháp tuyến ngoài
+	var geo: Vector3 = (q[1] - q[0]).cross(q[2] - q[0])
+	var order := [0, 1, 2, 0, 2, 3] if geo.dot(n) <= 0.0 else [0, 2, 1, 0, 3, 2]
+	for i in order:
 		out.push(q[i], c)
 
 
@@ -109,23 +111,44 @@ static func push_box_xf(out: MeshBuilder, xf: Transform3D, c: Vector3, s: Vector
 
 ## Một mặt tứ giác (2 tam giác), pháp tuyến n đã biến đổi
 static func _face(out: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, rgb: Color) -> void:
-	var col := shade(rgb, n.normalized() if n.length_squared() > 0.0 else Vector3.ZERO)
-	out.push(a, col)
-	out.push(b, col)
-	out.push(c, col)
-	out.push(a, col)
-	out.push(c, col)
-	out.push(d, col)
+	var nn := n.normalized() if n.length_squared() > 0.0 else Vector3.ZERO
+	var col := shade(rgb, nn)
+	var geo: Vector3 = (b - a).cross(c - a)
+	if geo.dot(nn) <= 0.0:
+		out.push(a, col)
+		out.push(b, col)
+		out.push(c, col)
+		out.push(a, col)
+		out.push(c, col)
+		out.push(d, col)
+	else:
+		out.push(a, col)
+		out.push(c, col)
+		out.push(b, col)
+		out.push(a, col)
+		out.push(d, col)
+		out.push(c, col)
 
 
 ## Thêm một model OBJ đã xoay/tịnh tiến/co giãn
 static func push_model(out: MeshBuilder, parts: Array, m: Transform3D) -> void:
 	for part in parts:
-		for i in range(part.pos.size()):
-			var wp: Vector3 = m * part.pos[i]
-			var wn: Vector3 = m.basis * part.nor[i]
+		# Duyệt theo từng tam giác (3 đỉnh) để đổi thứ tự khi thứ tự OBJ ngược với pháp tuyến
+		for t in range(0, part.pos.size() - 2, 3):
+			var p0: Vector3 = m * part.pos[t]
+			var p1: Vector3 = m * part.pos[t + 1]
+			var p2: Vector3 = m * part.pos[t + 2]
+			var wn: Vector3 = m.basis * part.nor[t]
 			wn = wn.normalized() if wn.length_squared() > 0.0 else Vector3.ZERO
-			out.push(wp, shade(part.color, wn))
+			var col := shade(part.color, wn)
+			var geo: Vector3 = (p1 - p0).cross(p2 - p0)
+			out.push(p0, col)
+			if geo.dot(wn) <= 0.0:
+				out.push(p1, col)
+				out.push(p2, col)
+			else:
+				out.push(p2, col)
+				out.push(p1, col)
 
 
 ## Tạo ArrayMesh từ một MeshBuilder (một surface, tam giác)

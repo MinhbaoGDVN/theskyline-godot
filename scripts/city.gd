@@ -27,6 +27,13 @@ const DOOR_HALF: float = 3.0
 var roads: Array = []
 var buildings: Array = []
 var _shadow_node: MeshInstance3D = null
+## Mỗi ô 3x3 khối là một mesh duy nhất. Ô (Vector2i) -> MeshInstance3D
+var _cell_nodes: Dictionary = {}
+## Các ô cần dựng lại, thực hiện ở _process
+var _dirty: Dictionary = {}
+## Tăng mỗi khi danh sách nhà thay đổi
+var revision: int = 0
+const CELL_SIZE: float = Config.BLOCK * 3.0
 
 
 static func is_lit(i: int, j: int, seed_v: int) -> bool:
@@ -93,7 +100,7 @@ static func make_building(c: Vector2, hw: float, hd: float) -> Building:
 	b.top = h
 	b.rgb = rgb
 	b.hp = Config.BUILDING_HP
-	b.meshes = Render.chunk_meshes(building_verts(center, size, rgb, 1.0))
+	b.verts = building_verts(center, size, rgb, 1.0)
 	b.shadow = shadow
 	b.center = center
 	b.size = size
@@ -150,9 +157,49 @@ func _add_road_mesh(m: ArrayMesh) -> void:
 ## Thêm một tòa vào thành phố và tạo node hiển thị cho nó
 func _register(b: Building) -> void:
 	buildings.append(b)
-	b.root = Node3D.new()
-	add_child(b.root)
-	b.refresh_nodes()
+	b.cell = _cell_of(b.center)
+	_mark(b.cell)
+	revision += 1
+
+
+func _cell_of(c: Vector3) -> Vector2i:
+	return Vector2i(floori(c.x / CELL_SIZE), floori(c.z / CELL_SIZE))
+
+
+func _mark(cell: Vector2i) -> void:
+	_dirty[cell] = true
+
+
+func _process(_delta: float) -> void:
+	if not _dirty.is_empty():
+		_flush()
+
+
+## Dựng lại mesh của các ô bẩn
+func _flush() -> void:
+	for cell in _dirty.keys():
+		_rebuild_cell(cell)
+	_dirty.clear()
+
+
+func _rebuild_cell(cell: Vector2i) -> void:
+	var mb := MeshBuilder.new()
+	for b in buildings:
+		if b.cell == cell:
+			mb.append_builder(b.verts)
+	if mb.size() == 0:
+		if _cell_nodes.has(cell):
+			_cell_nodes[cell].queue_free()
+			_cell_nodes.erase(cell)
+		return
+	if not _cell_nodes.has(cell):
+		var mi := MeshInstance3D.new()
+		mi.material_override = Render.vertex_material()
+		# Ẩn ô khi xa, giống khoảng vẽ DRAW_DIST của bản Rust
+		mi.visibility_range_end = Config.DRAW_DIST
+		add_child(mi)
+		_cell_nodes[cell] = mi
+	_cell_nodes[cell].mesh = Render.mesh_from(mb)
 
 
 ## Điểm p (mặt phẳng xz), bán kính r: đỉnh cao nhất của các toà bao quanh, hoặc null nếu không có
@@ -198,13 +245,16 @@ func damage(p: Vector2) -> Array:
 				dead.append(i)
 			else:
 				b.rebake()
+				_mark(b.cell)
 	var debris: Array = []
 	dead.reverse()
 	for i in dead:
 		var b = buildings[i]
 		buildings.remove_at(i)
 		debris.append([b.center, b.top])
-		b.free_nodes()
+		_mark(b.cell)
+	revision += 1
+	_flush()
 	refresh_shadows()
 	return debris
 
@@ -237,7 +287,7 @@ func add_band(c: Vector2, hw: float, hd: float, y0: float, y1: float, rgb: Color
 	b.top = y1
 	b.rgb = rgb
 	b.hp = hp
-	b.meshes = Render.chunk_meshes(v)
+	b.verts = v
 	b.shadow = shadow
 	b.center = center
 	b.size = size
@@ -257,7 +307,7 @@ func add_verts(mn: Vector2, mx: Vector2, top: float, rgb: Color, hp: float, vert
 	b.top = top
 	b.rgb = rgb
 	b.hp = hp
-	b.meshes = Render.chunk_meshes(verts)
+	b.verts = verts
 	b.shadow = shadow
 	b.center = center
 	b.size = size
@@ -273,8 +323,10 @@ func clear_block(c: Vector2, half: float) -> void:
 		# Giữ lại nếu nằm ngoài ô (một trong hai trục vượt half), giống retain() của Rust
 		if absf(bc.x - c.x) <= half and absf(bc.y - c.y) <= half:
 			buildings.remove_at(i)
-			b.free_nodes()
+			_mark(b.cell)
+			revision += 1
 		i -= 1
+	_flush()
 	refresh_shadows()
 
 

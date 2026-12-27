@@ -22,12 +22,7 @@ static func draw(g: Game, delta: float) -> void:
 		g.cam.follow(minf(delta, 0.05), rs[0], rs[1])
 	g.cam.apply_camera()
 
-	# Nhà: chỉ hiện khi nằm trong tầm nhìn
-	for b in g.city.buildings:
-		if b.root != null:
-			var bc: Array = GameWorld.building_bounds(b)
-			b.root.visible = g.cam.visible(bc[0], bc[1])
-
+	# Nhà nằm trong các ô mesh của City: Godot tự cull theo khung nhìn (AABB) và khoảng cách.
 	_draw_shadows(g)
 	_draw_dynamic(g)
 	_draw_tracers(g)
