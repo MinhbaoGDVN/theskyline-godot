@@ -20,6 +20,8 @@ static func vertex_material() -> StandardMaterial3D:
 		_vertex_mat = StandardMaterial3D.new()
 		_vertex_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_vertex_mat.vertex_color_use_as_albedo = true
+		# Hai mặt: thứ tự đỉnh của một số mesh không nhất quán, nên cull mặt sau làm mất mặt (đường, nhà trong suốt)
+		_vertex_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _vertex_mat
 
 
@@ -59,6 +61,21 @@ static func push_box(out: MeshBuilder, c: Vector3, s: Vector3, rgb: Color) -> vo
 	quad(out, [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1)], Vector3(0, -1, 0), rgb)
 	quad(out, [Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)], Vector3(0, 0, 1), rgb)
 	quad(out, [Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0)], Vector3(0, 0, -1), rgb)
+
+
+## Đặt mọi surface của mesh nhập từ scene sang không chiếu sáng (giữ màu albedo) và không cull.
+## Dùng cho xe và NPC: màu trước đây đổ bóng trên CPU, còn mesh nhập không có đèn nên sẽ đen.
+static func unshade(node: Node) -> void:
+	for ch in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := ch as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in range(mi.mesh.get_surface_count()):
+			var src := mi.get_active_material(i) as StandardMaterial3D
+			var mat: StandardMaterial3D = src.duplicate() if src != null else StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.set_surface_override_material(i, mat)
 
 
 ## Thêm một hình hộp đã biến đổi bằng Transform3D (tương đương push_box rồi transform từng đỉnh).

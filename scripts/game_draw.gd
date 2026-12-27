@@ -187,7 +187,7 @@ static func _draw_dynamic(g: Game) -> void:
 			continue
 		var dx: float = (b.min.x + b.max.x) * 0.5
 		if g.cam.visible(Vector3(dx, 0.0, b.min.y), 40.0):
-			Render.push_box(verts, Vector3(dx, 1.3, b.min.y - 0.1), Vector3(2.0 * City.DOOR_HALF, 2.6, 0.2), Color(0.12, 0.09, 0.07))
+			Render.push_box(verts, Vector3(dx, 1.3, b.min.y - 0.16), Vector3(2.0 * City.DOOR_HALF, 2.6, 0.2), Color(0.12, 0.09, 0.07))
 
 	if g.disasters.event != null:
 		for bomb in g.disasters.event.bombs:

@@ -21,7 +21,8 @@ static func grid_roads(out: MeshBuilder, lines: Array, len: float, width: float)
 		var along_z := Transform3D(Basis.from_scale(Vector3(width, 1.0, len)), Vector3(p, 0.0, 0.0))
 		Render.push_model(out, _parts, along_z)
 
-		var along_x := Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(width, 1.0, len)), Vector3(0.0, 0.0, p))
+		# Nâng 1.2 cm để chỗ giao nhau không z-fighting với đường theo z
+		var along_x := Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(width, 1.0, len)), Vector3(0.0, 0.012, p))
 		Render.push_model(out, _parts, along_x)
 
 # === End of file ===

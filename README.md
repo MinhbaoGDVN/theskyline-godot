@@ -1,12 +1,18 @@
 # The Skyline
 
+**Phiên bản: Alpha 1.0.0**
+
 Game lái xe thế giới mở. Lái ô tô, xe máy, máy bay, trực thăng và xe tăng quanh một thành phố 3D.
 
 Bản gốc viết bằng Rust + Macroquad. Bản này được port sang **Godot 4.8** (GDScript).
 
 ![Ảnh chụp cảnh lái xe](docs/screenshot-drive.png)
 
+![Giao lộ trong thành phố](docs/screenshot-intersection.png)
+
 ## Tải về
+
+Bản Alpha 1.0.0 là bản chơi thử đầu tiên. Có thể còn lỗi và thiếu tính năng, xem mục *Đã biết* bên dưới.
 
 Xem mục **Releases** trên GitHub để tải bản build cho Windows và Linux. Không cần cài đặt thêm.
 
@@ -98,6 +104,14 @@ Bản macOS chưa có preset vì cần máy Mac để ký và notarize.
 - **Kính** của hai model nhà `house_flat` và `house_wide` chưa được khôi phục.
 - **Đổ bóng** dùng vật liệu không chiếu sáng với màu tính sẵn. Xe dùng vật liệu không chiếu sáng với màu từ file MTL, nên trông phẳng hơn bản Rust.
 - **Ngẫu nhiên** khác bản Rust, nên thành phố và hành vi NPC không giống hệt bản gốc dù cùng hạt giống.
+
+## Đã biết (Alpha 1.0.0)
+
+- Discord Rich Presence chưa có.
+- Trực thăng chưa có model riêng, vẫn vẽ bằng code.
+- Kính của hai model nhà `house_flat` và `house_wide` chưa khôi phục.
+- Xe không có ánh sáng đổ bóng theo mặt (màu phẳng).
+- Bản macOS chưa có.
 
 ## Tài nguyên và giấy phép
 

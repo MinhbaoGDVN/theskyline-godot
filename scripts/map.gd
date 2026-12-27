@@ -61,7 +61,7 @@ static func specials(city: City) -> void:
 	city.clear_block(c, 40.0)
 	city.add_custom(c, 14.0, 12.0, 16.0, WHITE, HP)
 	flat.push_box(Vector3(c.x, 16.2, c.y), Vector3(6.0, 0.4, 1.8), RED)
-	flat.push_box(Vector3(c.x, 16.2, c.y), Vector3(1.8, 0.4, 6.0), RED)
+	flat.push_box(Vector3(c.x, 16.212, c.y), Vector3(1.8, 0.4, 6.0), RED)
 
 	# Đồn công an: thân xanh xám, biển xanh và cờ
 	c = block(2, -3)

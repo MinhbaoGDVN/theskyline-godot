@@ -147,26 +147,11 @@ func _ready() -> void:
 	load_game()
 
 
-## Đặt các surface của mesh OBJ sang không chiếu sáng, giữ màu albedo từ MTL.
-## Lý do: màu xe trước đây được đổ bóng sẵn trên CPU (render.gd.shade); mesh nhập từ scene thì không,
-## nên nếu để chiếu sáng thì không có đèn trong scene sẽ thành màu đen.
-static func _unshade(node: Node) -> void:
-	for ch in node.find_children("*", "MeshInstance3D", true, false):
-		var mi := ch as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		for i in range(mi.mesh.get_surface_count()):
-			var src := mi.get_active_material(i) as StandardMaterial3D
-			var mat: StandardMaterial3D = src.duplicate() if src != null else StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mi.set_surface_override_material(i, mat)
-
-
 func _setup_nodes() -> void:
 	for v in vehicles:
 		if VEHICLE_SCENES.has(v.kind):
 			var vn := (load(VEHICLE_SCENES[v.kind]) as PackedScene).instantiate() as Node3D
-			_unshade(vn)
+			Render.unshade(vn)
 			add_child(vn)
 			vehicle_nodes.append(vn)
 		else:
@@ -174,7 +159,7 @@ func _setup_nodes() -> void:
 	var car_scene := load(VEHICLE_SCENES[Vehicle.Kind.CAR]) as PackedScene
 	for i in range(TRAFFIC_POOL):
 		var tn := car_scene.instantiate() as Node3D
-		_unshade(tn)
+		Render.unshade(tn)
 		add_child(tn)
 		traffic_nodes.append(tn)
 

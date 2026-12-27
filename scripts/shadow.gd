@@ -92,6 +92,7 @@ static func get_material() -> StandardMaterial3D:
 		_material = StandardMaterial3D.new()
 		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_material.vertex_color_use_as_albedo = true
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		var c := Color(1.0, 1.0, 1.0, SHADOW_STRENGTH)

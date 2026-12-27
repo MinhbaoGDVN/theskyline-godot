@@ -21,6 +21,7 @@ func _ready() -> void:
 
 	car = Vehicle.default_fleet()[0]
 	car_model = preload("res://scenes/models/car.tscn").instantiate()
+	Render.unshade(car_model)
 	add_child(car_model)
 
 	cam = ChaseCam.new()
