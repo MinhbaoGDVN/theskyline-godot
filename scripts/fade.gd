@@ -10,7 +10,7 @@ extends RefCounted
 const FADE_TIME: float = 0.5
 ## Thời gian giữ logo khi mở game (giây)
 const HOLD_TIME: float = 2.0
-const CREDIT: String = "Made by The Skyline Team - Power by Rust"
+const CREDIT: String = "The Skyline Team"
 
 var alpha: float = 0.0
 var has_pending: bool = false

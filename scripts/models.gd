@@ -51,7 +51,7 @@ static func load_all() -> Models:
 	m.bike = Model.new(Obj.parse_obj(_read(BIKE_PATH), mtl))
 	m.plane = Model.new(Obj.parse_obj(_read(PLANE_PATH), mtl))
 	m.tank = Model.new(Obj.parse_obj(_read(TANK_PATH), mtl))
-	m.heli = Model.new(Obj.parse_obj(_heli_obj(), HELI_MTL))
+	m.heli = Model.new(Obj.parse_obj(_read("res://assets/data/heli.objtxt"), _read("res://assets/models/heli.mtl")))
 	return m
 
 

@@ -4,6 +4,22 @@
 class_name Props
 extends RefCounted
 
+static var _cache: Dictionary = {}
+
+
+## Nạp model .obj (qua bản .objtxt) một lần, trả về danh sách phần có màu
+static func obj_parts(name: String) -> Array:
+	if not _cache.has(name):
+		var obj := FileAccess.get_file_as_string("res://assets/data/%s.objtxt" % name)
+		var mtl := FileAccess.get_file_as_string("res://assets/models/%s.mtl" % name)
+		_cache[name] = Obj.parse_obj(obj, mtl)
+	return _cache[name]
+
+
+## Vẽ một model .obj đã nạp với ma trận xf
+static func push_obj(out: MeshBuilder, name: String, xf: Transform3D) -> void:
+	Render.push_model(out, obj_parts(name), xf)
+
 
 ## Thêm một tam giác với pháp tuyến nw (thế giới); tự đảo thứ tự nếu cần
 static func _tri(out: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, nw: Vector3, col: Color) -> void:
@@ -58,14 +74,11 @@ static func cone(out: MeshBuilder, xf: Transform3D, center: Vector3, radius: flo
 		_tri(out, apex, p0, p1, nm, Render.shade(rgb, nm))
 
 
-## Cây: thân và tán
+## Cây đường phố (model street_tree.obj), đặt tại c
 static func tree(out: MeshBuilder, xf: Transform3D, c: Vector3, crown: Color) -> void:
-	Render.push_box_xf(out, xf, c + Vector3(0, 1.2, 0), Vector3(0.45, 2.4, 0.45), Color(0.36, 0.24, 0.14))
-	cone(out, xf, c + Vector3(0, 2.2, 0), 2.1, 4.0, 6, crown)
+	push_obj(out, "street_tree", xf * Transform3D(Basis(), c))
 
 
-## Cột đèn đường: cột, cần và đầu đèn
+## Cột đèn đường (model street_lamp.obj), đặt tại c
 static func lamp(out: MeshBuilder, xf: Transform3D, c: Vector3) -> void:
-	cylinder(out, xf, c + Vector3(0, 2.6, 0), Vector3.UP, 0.13, 5.2, 4, Color(0.34, 0.37, 0.42))
-	Render.push_box_xf(out, xf, c + Vector3(0.5, 5.2, 0), Vector3(1.0, 0.14, 0.14), Color(0.34, 0.37, 0.42))
-	Render.push_box_xf(out, xf, c + Vector3(0.9, 5.05, 0), Vector3(0.55, 0.2, 0.32), Color(1.0, 0.92, 0.66))
+	push_obj(out, "street_lamp", xf * Transform3D(Basis(), c))

@@ -99,6 +99,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	Keys.new_frame()
 	if menu.screen == Menu.Screen.PLAYING:
+		Quality.tick(delta * 1000.0, delta)
+		get_viewport().scaling_3d_scale = Quality.render_scale()
 		if Keys.pressed(KEY_H) and game.active_can_honk():
 			honk_player.play()
 		var want := game.active_is_plane()

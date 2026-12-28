@@ -17,6 +17,8 @@ static var _mesh: ArrayMesh = null
 
 ## Thêm xe vào out với ma trận xf (thế giới)
 static func append(out: MeshBuilder, xf: Transform3D) -> void:
+	Props.push_obj(out, "player_car", xf)
+	return
 	# Gầm và thân dưới
 	Render.push_box_xf(out, xf, Vector3(0, 0.56, 0), Vector3(1.9, 0.62, 4.2), BODY)
 	# Nắp capo và đuôi xe, vát nhẹ bằng hộp mỏng

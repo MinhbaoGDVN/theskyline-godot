@@ -1,6 +1,6 @@
 # The Skyline
 
-**Phiên bản: Alpha 1.0.4**
+**Phiên bản: Alpha 1.0.5**
 
 Game lái xe thế giới mở. Lái ô tô, xe máy, máy bay, trực thăng và xe tăng quanh một thành phố 3D.
 
@@ -12,7 +12,7 @@ Bản gốc viết bằng Rust + Macroquad. Bản này được port sang **Godo
 
 ## Tải về
 
-Bản Alpha 1.0.4 là bản chơi thử đầu tiên. Có thể còn lỗi và thiếu tính năng, xem mục *Đã biết* bên dưới.
+Bản Alpha 1.0.5 là bản chơi thử đầu tiên. Có thể còn lỗi và thiếu tính năng, xem mục *Đã biết* bên dưới.
 
 Xem mục **Releases** trên GitHub để tải bản build cho Windows và Linux. Không cần cài đặt thêm.
 
@@ -29,7 +29,7 @@ Các bước:
 
 ## Chất lượng đồ hoạ
 
-Vào **Cài đặt** > **Chất lượng đồ hoạ** để chọn Thấp, Vừa hoặc Cao. Mức Thấp giảm khoảng cách vẽ, tắt bóng đổ và giảm số dân thường, phù hợp với máy có GPU yếu như Intel HD 4000. Lựa chọn được lưu trong `user://settings.cfg`.
+Vào **Cài đặt** > **Chất lượng đồ hoạ** để chọn Thấp, Vừa, Cao hoặc **Eco-Boost**. Bật **Thấp** cho máy yếu. **Eco-Boost** giữ hình đẹp và tự điều chỉnh để FPS ổn định như Intel HD 4000. Lựa chọn được lưu trong `user://settings.cfg`.
 
 ## Điều khiển
 
@@ -109,7 +109,7 @@ Bản macOS chưa có preset vì cần máy Mac để ký và notarize.
 - **Đổ bóng** dùng vật liệu không chiếu sáng với màu tính sẵn. Xe dùng vật liệu không chiếu sáng với màu từ file MTL, nên trông phẳng hơn bản Rust.
 - **Ngẫu nhiên** khác bản Rust, nên thành phố và hành vi NPC không giống hệt bản gốc dù cùng hạt giống.
 
-## Đã biết (Alpha 1.0.4)
+## Đã biết (Alpha 1.0.5)
 
 - Discord Rich Presence chưa có.
 - Trực thăng chưa có model riêng, vẫn vẽ bằng code.
@@ -125,7 +125,7 @@ Bản macOS chưa có preset vì cần máy Mac để ký và notarize.
 
 ## Ghi công
 
-- EzimerMC: nhạc, ý tưởng và thiết kế
-- k9os: kiểm thử
-- MinhbaoGDVN: lập trình, model
-- Panda boy: model
+**The Skyline Team**
+
+- EzimerMC: Header Developer - Code/Model/Test
+- MinhbaoGDVN: Owner - Code/Model/Test

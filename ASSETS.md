@@ -6,8 +6,8 @@ Hiện tất cả tài nguyên trừ font đều **chưa có giấy phép chính
 | Nhóm | Đường dẫn | Nguồn | Trạng thái |
 |---|---|---|---|
 | Font giao diện | `assets/fonts/ui.ttf` | Be Vietnam Pro (SIL OFL 1.1) | Có giấy phép, xem `assets/fonts/OFL.txt` |
-| Nhạc nền, âm thanh | `assets/sounds/*.ogg` | Ghi công EzimerMC | **Cần xác nhận quyền** |
-| Model xe, đường, nhà | `assets/models/` | Ghi công MinhbaoGDVN, Panda boy | **Cần xác nhận quyền** |
+| Nhạc nền, âm thanh | `assets/sounds/*.ogg` | The Skyline Team | **Cần xác nhận quyền** |
+| Model xe, đường, nhà | `assets/models/` | The Skyline Team | **Cần xác nhận quyền** |
 | Ảnh menu, icon | `assets/images/`, `assets/icons/` | Không rõ | **Cần xác nhận quyền** |
 
 Font Arial của Microsoft đã được loại khỏi dự án. Không phân phối lại font đó.

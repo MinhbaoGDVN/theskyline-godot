@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.5 (Alpha)
+
+### Thêm
+- Chế độ **Eco-Boost** trong Chất lượng đồ hoạ: hình đẹp như mức Cao, tự giảm tải khi máy chậm để FPS ổn định.
+- Model xe, cột đèn, cây và trực thăng có file `.obj` riêng.
+
+### Giao diện
+- Làm đẹp màn hình chờ, Cài đặt và Credit: khung và nút bo góc, viền sáng.
+- Credit ghi là **The Skyline Team**, gồm EzimerMC (Header Developer - Code/Model/Test) và MinhbaoGDVN (Owner - Code/Model/Test).
+
+### Hiệu năng
+- Model được nạp một lần rồi dùng lại, giảm việc dựng lại mỗi frame.
+
 ## 1.0.4 (Alpha)
 
 ### Giao diện

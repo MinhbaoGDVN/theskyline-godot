@@ -143,22 +143,18 @@ func _credits_frame(ci: CanvasItem, font: Font) -> int:
 	var s := vp.y / 720.0
 	var x0 := (w - SET_W) / 2.0
 	_draw_panel(ci, x0 - 28.0, 90.0 * s, SET_W + 56.0, 520.0 * s)
-	_centered(ci, font, "CREDIT", w / 2.0, 140.0 * s, 40, _gold())
+	_centered(ci, font, "THE SKYLINE TEAM", w / 2.0, 140.0 * s, 40, _gold())
 
 	# (tên, vai trò, link YouTube hoặc chuỗi rỗng)
 	var people := [
-		["EzimerMC", "Music, Idea/Designer", "https://www.youtube.com/@EzimerMC"],
-		["k9os", "Tester", "https://www.youtube.com/@k9os.2"],
-		["MinhbaoGDVN", "Coder, Model", "https://www.youtube.com/@MinhbaoGDVN_real"],
-		["Panda boy", "Model", ""],
+		["EzimerMC", "Header Developer - Code/Model/Test"],
+		["MinhbaoGDVN", "Owner - Code/Model/Test"],
 	]
 	for i in range(people.size()):
-		var y := (190.0 + i * 80.0) * s
+		var y := (200.0 + i * 96.0) * s
 		var p: Array = people[i]
 		_centered(ci, font, p[0], w / 2.0, y, 28, Color.WHITE)
-		_centered(ci, font, p[1], w / 2.0, y + 26.0 * s, 20, Color(0.75, 0.8, 0.9, 1.0))
-		if p[2] != "":
-			_centered(ci, font, p[2], w / 2.0, y + 48.0 * s, 16, Color(0.45, 0.75, 1.0, 1.0))
+		_centered(ci, font, p[1], w / 2.0, y + 30.0 * s, 18, Color(0.62, 0.68, 0.74, 1.0))
 
 	var bw := BTN_W
 	var bh := SET_H * s
@@ -291,24 +287,19 @@ static func _centered(ci: CanvasItem, font: Font, text: String, cx: float, cy: f
 
 ## Khung nền mờ phía sau cụm nút, có vạch vàng ở trên
 static func _draw_panel(ci: CanvasItem, x: float, y: float, w: float, h: float) -> void:
-	ci.draw_rect(Rect2(x, y, w, h), Color(0.0, 0.0, 0.0, 0.40))
-	ci.draw_rect(Rect2(x, y, w, 4.0), _gold())
+	Ui.card(ci, Rect2(x, y, w, h), 22, Color(0.03, 0.06, 0.09, 0.82), Ui.BORDER)
 
 
 ## Nút lớn: bóng đổ, nền gradient giả, viền vàng khi được chọn, mũi tên hai bên
 static func _draw_button(ci: CanvasItem, font: Font, label: String, x: float, y: float, w: float, h: float, size: int, selected: bool) -> void:
-	ci.draw_rect(Rect2(x + 6.0, y + 8.0, w, h), Color(0.0, 0.0, 0.0, 0.45))
-	var fill := Color(0.20, 0.45, 0.95, 1.0) if selected else Color(0.11, 0.14, 0.20, 0.94)
-	ci.draw_rect(Rect2(x, y, w, h), fill)
-	var shine := 0.16 if selected else 0.05
-	ci.draw_rect(Rect2(x, y, w, h * 0.45), Color(1.0, 1.0, 1.0, shine))
-	var edge := _gold() if selected else Color(0.50, 0.55, 0.65, 1.0)
-	ci.draw_rect(Rect2(x, y, w, h), edge, false, 3.0)
-	ci.draw_rect(Rect2(x + 6.0, y + 6.0, w - 12.0, h - 12.0), Color(1.0, 1.0, 1.0, 0.18), false, 1.0)
+	# Nút bo góc: đang chọn thì nền xanh sáng, còn lại nền tối có viền mỏng
 	if selected:
+		Ui.card(ci, Rect2(x, y, w, h), 14, Color(0.01, 0.58, 0.99, 0.92), Color(0.55, 0.85, 1.0, 0.9))
 		var cy := y + h / 2.0
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + 22.0, cy - 10.0), Vector2(x + 22.0, cy + 10.0), Vector2(x + 36.0, cy)]), _gold())
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + w - 22.0, cy - 10.0), Vector2(x + w - 22.0, cy + 10.0), Vector2(x + w - 36.0, cy)]), _gold())
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + 22.0, cy - 8.0), Vector2(x + 22.0, cy + 8.0), Vector2(x + 32.0, cy)]), Color.WHITE)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + w - 22.0, cy - 8.0), Vector2(x + w - 22.0, cy + 8.0), Vector2(x + w - 32.0, cy)]), Color.WHITE)
+	else:
+		Ui.card(ci, Rect2(x, y, w, h), 14, Color(0.06, 0.09, 0.13, 0.9), Ui.BORDER)
 	var f := _font(font)
 	var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var tx := x + (w - tw) / 2.0

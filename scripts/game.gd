@@ -153,6 +153,8 @@ func _process(_delta: float) -> void:
 		city.refresh_quality()
 		while civs.size() > Quality.civ_target():
 			civs.pop_back()
+		while traffic.size() > Quality.traffic_count():
+			traffic.pop_back()
 
 
 func _setup_nodes() -> void:
