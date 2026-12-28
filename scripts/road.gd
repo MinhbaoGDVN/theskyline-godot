@@ -1,12 +1,12 @@
 # Ported from: src/road.rs
 # Ghi chú khác biệt:
-#   - include_str! -> FileAccess đọc res://assets/models/road.obj lúc chạy.
+#   - include_str! -> FileAccess đọc res://assets/data/road.objtxt lúc chạy.
 #   - Kết quả parse được cache trong static var (Rust parse mỗi lần gọi). Không đổi kết quả.
 #   - along_z / along_x: Mat4 -> Transform3D, cùng thứ tự nhân T * R * S.
 class_name Road
 extends RefCounted
 
-const ROAD_OBJ_PATH := "res://assets/models/road.obj"
+const ROAD_OBJ_PATH := "res://assets/data/road.objtxt"
 const ROAD_MTL_PATH := "res://assets/models/road.mtl"
 
 static var _parts: Array = []

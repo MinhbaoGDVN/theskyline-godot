@@ -148,7 +148,7 @@ static func update_civilians(g: Game, dt: float) -> void:
 		for c in g.civs:
 			if not c.dead:
 				alive += 1
-		if alive < Civilian.CIV_TARGET:
+		if alive < Quality.civ_target():
 			for _k in range(5):
 				var nc := Civilian.spawn_near(p)
 				var d := (nc.pos - p).length()

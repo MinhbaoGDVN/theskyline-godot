@@ -132,7 +132,7 @@ func _ready() -> void:
 		traffic.append(NpcCar.random())
 	weather = Weather.new()
 	civs = []
-	for i in range(Civilian.CIV_TARGET):
+	for i in range(Quality.civ_target()):
 		civs.append(Civilian.random_spawn())
 	disasters = Disasters.new()
 	phone = Phone.new()
@@ -145,6 +145,14 @@ func _ready() -> void:
 	notify("Chào mừng đến The Skyline!", 3.0)
 	_setup_nodes()
 	load_game()
+
+
+func _process(_delta: float) -> void:
+	if Quality.dirty:
+		Quality.dirty = false
+		city.refresh_quality()
+		while civs.size() > Quality.civ_target():
+			civs.pop_back()
 
 
 func _setup_nodes() -> void:
@@ -174,6 +182,7 @@ func _setup_nodes() -> void:
 	## Node bóng, mesh động và vệt đạn (dựng mỗi frame trong game_draw.gd)
 	shadow_node = MeshInstance3D.new()
 	shadow_node.material_override = Shadow.get_material()
+	city.refresh_quality()
 	add_child(shadow_node)
 
 	dynamic_node = MeshInstance3D.new()

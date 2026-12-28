@@ -27,6 +27,8 @@ const DOOR_HALF: float = 3.0
 var roads: Array = []
 var buildings: Array = []
 var _shadow_node: MeshInstance3D = null
+## Bóng của từng ô nhà
+var _shadow_cells: Dictionary = {}
 ## Mỗi ô 3x3 khối là một mesh duy nhất. Ô (Vector2i) -> MeshInstance3D
 var _cell_nodes: Dictionary = {}
 ## Mesh xa (chỉ có tường) của từng ô
@@ -50,8 +52,6 @@ static func window(out: MeshBuilder, center: Vector3, along: Vector3, normal: Ve
 
 
 ## Toàn bộ đỉnh của một tòa: chân đế, thân, mái, cửa sổ
-## Khoảng cách chuyển từ mesh có cửa sổ (gần) sang mesh chỉ có khối tường (xa)
-const LOD_NEAR: float = 260.0
 
 ## Trả về đỉnh thân nhà. Cửa sổ ghi vào `win` nếu có, không thì vào chung đỉnh thân.
 static func building_verts(c: Vector3, s: Vector3, rgb: Color, dim: float, win = null) -> MeshBuilder:
@@ -93,6 +93,9 @@ static func make_building(c: Vector2, hw: float, hd: float) -> Building:
 		h = Config.rnd(12.0, 62.0)
 	var idx := mini(int(Config.rnd(0.0, BUILDING_COLORS.size())), BUILDING_COLORS.size() - 1)
 	var rgb: Color = BUILDING_COLORS[idx]
+	# Mỗi toà một sắc độ hơi khác, để thành phố không lặp một màu
+	var tint := Config.rnd(0.92, 1.04)
+	rgb = Color(minf(rgb.r * tint, 1.0), minf(rgb.g * tint, 1.0), minf(rgb.b * tint, 1.0))
 	var center := Vector3(c.x, h * 0.5, c.y)
 	var size := Vector3(hw * 2.0, h, hd * 2.0)
 	var mn := c - Vector2(hw, hd)
@@ -184,6 +187,18 @@ func _process(_delta: float) -> void:
 		_flush()
 
 
+## Áp dụng mức chất lượng hiện tại cho các ô nhà đã dựng (khoảng hiển thị và bóng)
+func refresh_quality() -> void:
+	for cell in _cell_nodes.keys():
+		_cell_nodes[cell].visibility_range_end = Quality.lod_near()
+	for cell in _cell_far.keys():
+		_cell_far[cell].visibility_range_begin = Quality.lod_near()
+		_cell_far[cell].visibility_range_end = Quality.draw_dist()
+	for cell in _shadow_cells.keys():
+		_shadow_cells[cell].visible = Quality.shadows_on()
+		_shadow_cells[cell].visibility_range_end = Quality.draw_dist()
+
+
 ## Dựng lại mesh của các ô bẩn
 func _flush() -> void:
 	for cell in _dirty.keys():
@@ -203,8 +218,8 @@ func _rebuild_cell(cell: Vector2i) -> void:
 		_drop_cell_node(_cell_nodes, cell)
 		_drop_cell_node(_cell_far, cell)
 		return
-	_set_cell_node(_cell_nodes, cell, full, 0.0, LOD_NEAR)
-	_set_cell_node(_cell_far, cell, solid, LOD_NEAR, Config.DRAW_DIST)
+	_set_cell_node(_cell_nodes, cell, full, 0.0, Quality.lod_near())
+	_set_cell_node(_cell_far, cell, solid, Quality.lod_near(), Quality.draw_dist())
 
 
 func _set_cell_node(nodes: Dictionary, cell: Vector2i, mb: MeshBuilder, vis_begin: float, vis_end: float) -> void:
@@ -357,17 +372,28 @@ func clear_block(c: Vector2, half: float) -> void:
 
 ## Cập nhật một mesh gom toàn bộ bóng đổ của thành phố
 func refresh_shadows() -> void:
-	var all := MeshBuilder.new()
+	# Bóng gom theo ô (như mesh nhà) để ô ở xa được cull theo khoảng hiển thị, không tô bóng toàn thành phố
+	var per_cell: Dictionary = {}
 	for b in buildings:
-		all.append_builder(b.shadow)
-	if _shadow_node == null:
-		_shadow_node = MeshInstance3D.new()
-		_shadow_node.material_override = Shadow.get_material()
-		add_child(_shadow_node)
-	if all.size() == 0:
-		_shadow_node.mesh = null
-	else:
-		_shadow_node.mesh = Render.mesh_from(all)
+		if not per_cell.has(b.cell):
+			per_cell[b.cell] = MeshBuilder.new()
+		per_cell[b.cell].append_builder(b.shadow)
+	for cell in _shadow_cells.keys():
+		if not per_cell.has(cell):
+			_shadow_cells[cell].queue_free()
+			_shadow_cells.erase(cell)
+	for cell in per_cell.keys():
+		var mb: MeshBuilder = per_cell[cell]
+		if not _shadow_cells.has(cell):
+			var mi := MeshInstance3D.new()
+			mi.material_override = Shadow.get_material()
+			mi.visibility_range_end = Quality.draw_dist()
+			add_child(mi)
+			_shadow_cells[cell] = mi
+		_shadow_cells[cell].mesh = Render.mesh_from(mb)
+	if _shadow_node != null:
+		_shadow_node.visible = false
+	_shadow_node = null
 
 
 ## Cửa sổ cho một khối, chỉ ở các tầng có độ cao >= win_from

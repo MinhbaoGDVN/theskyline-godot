@@ -25,13 +25,13 @@ const BTN_GAP: float = 104.0
 const COL_X: float = 0.07
 const COL_Y: float = 0.42
 
-const SET_ROWS: int = 7
+const SET_ROWS: int = 8
 const SET_W: float = 620.0
-const SET_H: float = 52.0
+const SET_H: float = 40.0
 ## Vị trí y của từng hàng: 0-2 âm thanh, 3 điều khiển, 4 hiển thị, 5 quay lại (theo màn hình 720 px)
-const ROW_Y: Array = [140.0, 210.0, 280.0, 392.0, 504.0, 574.0, 644.0]
+const ROW_Y: Array = [128.0, 176.0, 224.0, 304.0, 384.0, 432.0, 480.0, 556.0]
 ## Tiêu đề từng nhóm
-const HEAD_Y: Array = [[122.0, "ÂM THANH"], [374.0, "ĐIỀU KHIỂN"], [486.0, "HIỂN THỊ"]]
+const HEAD_Y: Array = [[110.0, "ÂM THANH"], [286.0, "ĐIỀU KHIỂN"], [366.0, "HIỂN THỊ"]]
 
 var screen: Screen = Screen.MENU
 var sel: int = 0
@@ -179,7 +179,7 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 	var w := vp.x
 	var s := vp.y / 720.0
 	var x0 := (w - SET_W) / 2.0
-	_draw_panel(ci, x0 - 28.0, 90.0 * s, SET_W + 56.0, 610.0 * s)
+	_draw_panel(ci, x0 - 28.0, 90.0 * s, SET_W + 56.0, 530.0 * s)
 	for h in HEAD_Y:
 		_centered(ci, font, h[1], w / 2.0, h[0] * s, 22, _gold())
 
@@ -194,6 +194,7 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 		"Nhạc nền: %d%%" % _pct(music),
 		"Hiệu ứng: %d%%" % _pct(sfx),
 		"Đảo ngược điều khiển máy bay: %s" % _onoff(invert),
+		"Chất lượng đồ hoạ: %s" % Quality.name_of(Quality.level),
 		"Thông báo thời tiết: %s" % _onoff(notice),
 		"Hướng dẫn điều khiển: %s" % _onoff(help),
 		"Quay lại",
@@ -204,6 +205,7 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 	var right := Keys.pressed(KEY_RIGHT) or Keys.pressed(KEY_D)
 	var toggle_invert := false
 	var toggle_notice := false
+	var toggle_quality := false
 	var toggle_help := false
 	var back := false
 	for i in range(SET_ROWS):
@@ -245,8 +247,10 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 				3:
 					toggle_invert = true
 				4:
-					toggle_notice = true
+					toggle_quality = true
 				5:
+					toggle_notice = true
+				6:
 					toggle_help = true
 				_:
 					back = true
@@ -257,6 +261,8 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 		sel = (sel + 1) % SET_ROWS
 	if toggle_invert:
 		Controls.set_invert_plane(not invert)
+	if toggle_quality:
+		Quality.cycle()
 	if toggle_notice:
 		Weather.set_show_notice(not notice)
 	if toggle_help:

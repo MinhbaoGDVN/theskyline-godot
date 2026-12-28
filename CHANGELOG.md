@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.3 (Alpha)
+
+### Đồ hoạ
+- Sương mù theo khoảng cách, màu nền và sương theo thời tiết và giờ trong ngày.
+- Ánh sáng mặt trời và ánh sáng bầu trời rõ hơn: mặt hướng lên sáng hơn, các mặt tường có sáng tối khác nhau.
+- Mỗi toà nhà có sắc độ hơi khác nhau, thành phố không còn lặp một màu.
+- Xe có khối sáng tối (ánh sáng được tính sẵn theo pháp tuyến mô hình).
+
+### Hiệu năng
+- Thêm cài đặt **Chất lượng đồ hoạ** (Thấp / Vừa / Cao): điều chỉnh khoảng vẽ, khoảng chuyển sang mesh cửa sổ xa, bóng đổ và số dân thường.
+- Mức Thấp giảm khoảng một nửa số tam giác trong tầm nhìn so với mức Vừa.
+- Bóng đổ chia theo ô nhà và ẩn ở xa, không còn tô bóng cho toàn thành phố.
+
+### Sửa
+- Màn hình Cài đặt: các tiêu đề mục không còn bị nút đè.
+
+## 1.0.2 (Alpha)
+
+### Sửa
+- Bản đóng gói (Windows và Linux) bị mất đường, thân nhà, xe cảnh sát và súng: chỉ còn cửa sổ lơ lửng. Nguyên nhân: file OBJ gốc không được đưa vào gói xuất, nên mã đọc ra chuỗi rỗng. Đã thêm bản sao văn bản `assets/data/*.objtxt` và cấu hình xuất đóng gói các file này cùng `*.mtl`.
+- Bản chạy trong editor không bị ảnh hưởng.
+
 ## 1.0.1 (Alpha)
 
 ### Tối ưu

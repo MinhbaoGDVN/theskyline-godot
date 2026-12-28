@@ -109,7 +109,7 @@ func visible(center: Vector3, radius: float) -> bool:
 	var d: float = to.length()
 	if d <= radius:
 		return true
-	if d > Config.DRAW_DIST + radius:
+	if d > Quality.draw_dist() + radius:
 		return false
 	var dir: Vector3 = self.look - self.pos
 	var fwd := Vector3.ZERO

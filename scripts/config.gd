@@ -25,6 +25,7 @@ const BLAST_RADIUS: float = 6.0
 ## Số xe NPC tối đa
 const TRAFFIC_COUNT: int = 16
 ## Khoảng cách vẽ tối đa
+## Khoảng vẽ mặc định (mức Cao); mức thực tế lấy từ Quality.draw_dist()
 const DRAW_DIST: float = 1500.0
 
 

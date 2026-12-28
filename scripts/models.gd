@@ -7,10 +7,10 @@ class_name Models
 extends RefCounted
 
 const MTL_PATH := "res://assets/models/palette.mtl"
-const CAR_PATH := "res://assets/models/car.obj"
-const BIKE_PATH := "res://assets/models/bike.obj"
-const PLANE_PATH := "res://assets/models/plane.obj"
-const TANK_PATH := "res://assets/models/tank.obj"
+const CAR_PATH := "res://assets/data/car.objtxt"
+const BIKE_PATH := "res://assets/data/bike.objtxt"
+const PLANE_PATH := "res://assets/data/plane.objtxt"
+const TANK_PATH := "res://assets/data/tank.objtxt"
 
 const HELI_MTL := "newmtl body\nKd 0.85 0.20 0.15\nnewmtl glass\nKd 0.25 0.45 0.60\nnewmtl dark\nKd 0.12 0.12 0.13\n"
 

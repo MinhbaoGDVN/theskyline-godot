@@ -50,13 +50,16 @@ static func merge_model(src: Mesh) -> ArrayMesh:
 	for si in range(src.get_surface_count()):
 		var arrs: Array = src.surface_get_arrays(si)
 		var v: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL] if arrs[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 		var ind = arrs[Mesh.ARRAY_INDEX]
 		var mat := src.surface_get_material(si) as StandardMaterial3D
 		var col: Color = mat.albedo_color if mat != null else Color.WHITE
 		var base := verts.size()
 		verts.append_array(v)
-		for _i in range(v.size()):
-			cols.append(col)
+		for i in range(v.size()):
+			# Bake ánh sáng theo pháp tuyến để xe có khối và mặt sáng tối
+			var c := shade(col, nrm[i].normalized() if i < nrm.size() else Vector3.UP)
+			cols.append(c)
 		if ind != null:
 			for k in ind:
 				idx.append(base + int(k))
@@ -92,7 +95,10 @@ static func light_dir() -> Vector3:
 
 ## Đổ bóng đơn giản theo hướng pháp tuyến
 static func shade(rgb: Color, n: Vector3) -> Color:
-	var lit: float = 0.45 + 0.55 * maxf(n.dot(_light), 0.0)
+	# Ánh sáng mặt trời (tương phản rõ) + ánh sáng bầu trời (mặt hướng lên sáng hơn, mặt hướng xuống tối hơn)
+	var sun: float = maxf(n.dot(_light), 0.0)
+	var sky: float = 0.5 + 0.5 * n.y
+	var lit: float = 0.40 + 0.46 * sun + 0.16 * sky
 	return Color(minf(rgb.r * lit, 1.0), minf(rgb.g * lit, 1.0), minf(rgb.b * lit, 1.0), 1.0)
 
 

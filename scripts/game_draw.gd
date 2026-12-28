@@ -29,6 +29,10 @@ static func draw(g: Game, delta: float) -> void:
 
 
 static func _draw_shadows(g: Game) -> void:
+	g.shadow_node.visible = Quality.shadows_on()
+	if not Quality.shadows_on():
+		g.shadow_node.mesh = null
+		return
 	# Bóng nhà do City vẽ bằng node riêng (City.refresh_shadows). Ở đây chỉ vẽ bóng vật thể động,
 	# tránh vẽ bóng nhà hai lần làm vùng bóng bị đậm sai.
 	var sh := MeshBuilder.new()

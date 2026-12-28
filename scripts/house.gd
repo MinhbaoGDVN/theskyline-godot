@@ -7,7 +7,7 @@
 class_name House
 extends RefCounted
 
-const BOX_OBJ_PATH := "res://assets/models/house/house_box.obj"
+const BOX_OBJ_PATH := "res://assets/data/house_box.objtxt"
 const MTL_PATH := "res://assets/models/house/house.mtl"
 
 static var _parts: Array = []

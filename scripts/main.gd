@@ -24,6 +24,7 @@ var honk_player: AudioStreamPlayer
 var step_player: AudioStreamPlayer
 var ambient_on: bool = false
 var acc: float = 0.0
+var world_env: Environment = null
 
 
 func _ready() -> void:
@@ -39,6 +40,15 @@ func _ready() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(overlay)
 
+	Quality.load_settings()
+	world_env = Environment.new()
+	world_env.background_mode = Environment.BG_COLOR
+	world_env.fog_enabled = true
+	world_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	world_env.fog_density = 0.0006
+	var we := WorldEnvironment.new()
+	we.environment = world_env
+	add_child(we)
 	game = Game.new()
 	add_child(game)
 	menu = Menu.new()
@@ -112,6 +122,9 @@ func _process(delta: float) -> void:
 			step_player.volume_db = linear_to_db(0.35 * Menu.master_volume() * Menu.sfx_volume())
 			step_player.play()
 		game.set_alpha(acc / STEP)
+		var sky := game.weather.sky_color()
+		world_env.background_color = sky
+		world_env.fog_light_color = sky
 		GameDraw.draw(game, delta)
 		var st := game.status()
 		rpc.tick(st[0], st[1])

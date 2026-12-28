@@ -15,7 +15,7 @@ const WALK_SPEED: float = 9.5
 const RUN_SPEED: float = 17.0
 const TURN_SPEED: float = 4.0
 
-const PISTOL_OBJ_PATH := "res://assets/models/pistol.obj"
+const PISTOL_OBJ_PATH := "res://assets/data/pistol.objtxt"
 const PISTOL_MTL_PATH := "res://assets/models/pistol.mtl"
 
 ## Khối lập phương đơn vị (cạnh 1, tâm tại gốc): dùng để vẽ mọi bộ phận cơ thể
