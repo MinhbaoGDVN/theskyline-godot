@@ -136,14 +136,26 @@ func generate() -> void:
 	Road.grid_roads(road_verts, lines, len_v, Config.ROAD)
 
 	var size_v := Config.BLOCK - Config.ROAD
+	# Trang trí đường phố: cây trong công viên, cột đèn ở vỉa hè
+	var street := MeshBuilder.new()
+	var half_v := size_v * 0.5 - 2.5
 	for i in range(-Config.GRID_N, Config.GRID_N):
 		for j in range(-Config.GRID_N, Config.GRID_N):
 			var c := Vector2((i + 0.5) * Config.BLOCK, (j + 0.5) * Config.BLOCK)
 
 			if not (i == 0 and j == 0) and Config.rnd(0.0, 1.0) < 0.15:
 				batch.push_box(Vector3(c.x, 0.05, c.y), Vector3(size_v, 0.1, size_v), park)
+				for t in [Vector2(-14.0, -12.0), Vector2(10.0, 14.0), Vector2(14.0, -8.0)]:
+					var tp := Vector3(c.x + t.x, 0.1, c.y + t.y)
+					Props.tree(street, Transform3D.IDENTITY, tp, Color(0.18, 0.45 + 0.1 * float(posmod(i + j, 3)), 0.2))
 				continue
 			batch.push_box(Vector3(c.x, 0.05, c.y), Vector3(size_v, 0.1, size_v), sidewalk)
+			# Một cột đèn ở một góc vỉa hè, luân phiên theo ô
+			var corners := [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
+			if posmod(i + j, 2) == 0:
+				var k := posmod(i * 3 + j * 5, 4)
+				var lp := Vector3(c.x + corners[k].x * half_v, 0.1, c.y + corners[k].y * half_v)
+				Props.lamp(street, Transform3D.IDENTITY, lp)
 
 			if Config.rnd(0.0, 1.0) < 0.5:
 				_register(make_building(c, Config.rnd(8.0, 26.0), Config.rnd(8.0, 26.0)))
@@ -155,6 +167,8 @@ func generate() -> void:
 		_add_road_mesh(m)
 	for m in Render.chunk_meshes(road_verts):
 		_add_road_mesh(m)
+	if street.size() > 0:
+		_add_road_mesh(Render.mesh_from(street))
 	refresh_shadows()
 
 

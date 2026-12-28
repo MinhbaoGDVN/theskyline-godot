@@ -18,7 +18,6 @@ static func draw(ci: CanvasItem, g: Game) -> void:
 	g.weather.draw_overlay(ci)
 	_draw_chat(ci, g, vp)
 	_draw_hud(ci, g, vp)
-	g.weather.draw_notice(ci, g.font)
 	Minimap.draw(ci, g.city, g.vehicles, g.active, g.traffic)
 
 	var ms := Minimap.SIZE
@@ -96,72 +95,120 @@ static func _gear_text(v: Vehicle) -> String:
 
 static func _draw_hud(ci: CanvasItem, g: Game, vp: Vector2) -> void:
 	var f := _f(g)
-	var lines: Array = []
-	if g.dev:
-		lines.append("[DEV MODE]")
-		lines.append("The Skyline v0.3.0")
-		lines.append("FPS: %d   TPS: %d   Frame: %.1f ms" % [Engine.get_frames_per_second(), g.tps, ci.get_process_delta_time() * 1000.0])
-		lines.append("")
+	var x := 16.0
+	var y := 16.0
+
+	# Thẻ chính: tốc độ khi lái, tên khi đi bộ
+	var card_w := 232.0
+	Ui.card(ci, Rect2(x, y, card_w, 92.0), 18)
 	if g.riding:
 		var v: Vehicle = g.vehicles[g.active]
-		lines.append_array(_vehicle_lines(v))
-		if g.dev:
-			lines.append("Đường đi thực: %d km/h" % roundi(g.path_kmh))
-			lines.append("Đo thẳng: %d km/h" % roundi(g.straight_kmh))
-			lines.append("Va chạm/giây: %d" % g.bumps_last)
+		var num := str(roundi(absf(v.kmh)))
+		ci.draw_string(f, Vector2(x + 18.0, y + 56.0), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Ui.TEXT)
+		var nw := Ui.text_w(f, num, 46)
+		ci.draw_string(f, Vector2(x + 24.0 + nw, y + 56.0), "km/h", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.MUTED)
+		ci.draw_string(f, Vector2(x + 18.0, y + 78.0), "%s  ·  %s" % [v.name, _gear_short(v)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.MUTED)
 	else:
-		lines.append("Đi bộ")
-		var gun := "Đang nạp..." if g.reload_t > 0.0 else "%d/%d" % [g.ammo, Game.MAG]
-		if g.gun_equipped:
-			lines.append("Súng: %s" % gun)
-	lines.append("Tiền: %d $" % g.player.money)
-	if g.mission != null:
-		lines.append("Nhiệm vụ: bay tới cột vàng và hạ cánh")
-	if g.job != null:
-		lines.append(g.job.hint())
-	lines.append("V: góc nhìn   P: điện thoại")
-	if not g.riding and GameShop.near_shop(g) >= 0:
-		lines.append("Nhấn E để mua hàng")
+		ci.draw_string(f, Vector2(x + 18.0, y + 46.0), "Đi bộ", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.TEXT)
+		var gun := "Súng %d/%d" % [g.ammo, Game.MAG] if g.gun_equipped else "Tay không"
+		ci.draw_string(f, Vector2(x + 18.0, y + 74.0), gun, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.MUTED)
+
+	# Các chip trạng thái: tiền, sao truy nã, nợ, bị bắt/giam
+	var cy := y + 92.0 + 10.0
+	var cx := x
+	var size := 15
+	cx += Ui.chip(ci, f, Vector2(cx, cy), "%s $" % _money(g.player.money), size, Ui.GOOD).x + 8.0
+	cx += Ui.chip(ci, f, Vector2(cx, cy), Weather.kind_name(g.weather.kind), size, Ui.MUTED).x + 8.0
+	if g.stars > 0:
+		cx += Ui.chip(ci, f, Vector2(cx, cy), "★ %d" % g.stars, size, Ui.WARN).x + 8.0
+	if g.debt > 0:
+		cx += Ui.chip(ci, f, Vector2(cx, cy), "Nợ %s $" % _money(g.debt), size, Ui.BAD).x + 8.0
 	match g.arrest:
 		Police.Arrest.CARRIED:
-			lines.append("Đang bị đưa về đồn")
+			cx += Ui.chip(ci, f, Vector2(cx, cy), "Bị đưa về đồn", size, Ui.BAD).x + 8.0
 		Police.Arrest.JAILED:
-			lines.append("Đang bị giam: %d s" % roundi(g.jail_t))
-	if g.debt > 0:
-		lines.append("Nợ phạt: %d $ (%d s)" % [g.debt, roundi(g.debt_t)])
-	if g.stars > 0:
-		lines.append("Truy nã: %d/5 sao" % g.stars)
+			cx += Ui.chip(ci, f, Vector2(cx, cy), "Trong tù %ds" % roundi(g.jail_t), size, Ui.BAD).x + 8.0
+	if g.job != null:
+		Ui.chip(ci, f, Vector2(x, cy + 40.0), g.job.hint(), 14, Ui.TEXT)
+	if g.mission != null:
+		Ui.chip(ci, f, Vector2(x, cy + 80.0), "Nhiệm vụ: hạ cánh ở cột vàng", 14, Ui.WARN)
+	if not g.riding and GameShop.near_shop(g) >= 0:
+		Ui.chip(ci, f, Vector2(x, cy + 120.0), "E  mua hàng", 14, Ui.ACCENT)
 
-	Hud.draw_panel(ci, g.font, 12.0, 12.0, lines, 18)
-	Hud.draw_help(ci, g.font)
+	if g.dev:
+		var dy := cy + 160.0
+		Ui.card(ci, Rect2(x, dy, 232.0, 66.0), 12)
+		ci.draw_string(f, Vector2(x + 12.0, dy + 22.0), "FPS %d · TPS %d" % [Engine.get_frames_per_second(), g.tps], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TEXT)
+		ci.draw_string(f, Vector2(x + 12.0, dy + 44.0), "Frame %.1f ms" % (ci.get_process_delta_time() * 1000.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.MUTED)
+		ci.draw_string(f, Vector2(x + 12.0, dy + 62.0), "Chất lượng: %s" % Quality.name_of(Quality.level), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.MUTED)
+
 	_draw_bars(ci, g, vp)
+
+	if Hud.show_help():
+		_draw_keys(ci, g, vp)
 	if g.notice_t > 0.0:
-		Hud.draw_notice(ci, g.font, g.notice)
+		_draw_notice_pill(ci, g, vp)
+
+
+static func _gear_short(v: Vehicle) -> String:
+	match v.kind:
+		Vehicle.Kind.PLANE, Vehicle.Kind.HELI:
+			return "Bay"
+		Vehicle.Kind.TANK:
+			return "Xe tăng"
+	return "Số %d%s" % [v.gear + 1, " · tự động" if v.auto_gear else ""]
+
+
+static func _money(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	var count := 0
+	for i in range(s.length() - 1, -1, -1):
+		out = s[i] + out
+		count += 1
+		if count % 3 == 0 and i > 0:
+			out = "." + out
+	return out
 
 
 static func _draw_bars(ci: CanvasItem, g: Game, vp: Vector2) -> void:
-	var w := 260.0
-	var h := 22.0
-	var x := 12.0
-	var y := vp.y - 26.0 - 74.0
-	ci.draw_rect(Rect2(x - 8.0, y - 8.0, w + 16.0, 2.0 * h + 30.0 + 8.0), Color(0.0, 0.0, 0.0, 0.45))
-	ci.draw_rect(Rect2(x - 8.0, y - 8.0, w + 16.0, 3.0), Color(0.97, 0.72, 0.16, 1.0))
-	_draw_bar(ci, g.font, x, y, w, h, g.player.hp / Player.MAX_HP, Color(0.85, 0.2, 0.2, 1.0), "Máu", "%d/%d" % [roundi(maxf(g.player.hp, 0.0)), roundi(Player.MAX_HP)])
-	_draw_bar(ci, g.font, x, y + h + 14.0, w, h, g.player.stamina / Player.MAX_STAMINA, Color(0.25, 0.8, 0.35, 1.0), "Thể lực", "%d/%d" % [roundi(g.player.stamina), roundi(Player.MAX_STAMINA)])
+	var f := _f(g)
+	var w := 240.0
+	var h := 80.0
+	var x := 16.0
+	var y := vp.y - 16.0 - h
+	Ui.card(ci, Rect2(x, y, w, h), 18)
+	_bar_row(ci, f, Vector2(x + 16.0, y + 26.0), w - 32.0, "Máu", clampf(g.player.hp / Player.MAX_HP, 0.0, 1.0), Ui.BAD, roundi(maxf(g.player.hp, 0.0)))
+	_bar_row(ci, f, Vector2(x + 16.0, y + 58.0), w - 32.0, "Thể lực", clampf(g.player.stamina / Player.MAX_STAMINA, 0.0, 1.0), Ui.GOOD, roundi(g.player.stamina))
 
 
-static func _draw_bar(ci: CanvasItem, font: Font, x: float, y: float, w: float, h: float, frac: float, color: Color, label: String, value: String) -> void:
-	var f := font if font != null else ThemeDB.fallback_font
-	ci.draw_string(f, Vector2(x, y + h * 0.5 + 6.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
-	var bx := x + 84.0
-	var bw := w - 84.0
-	var fr := clampf(frac, 0.0, 1.0)
-	ci.draw_rect(Rect2(bx, y, bw, h), Color(0.0, 0.0, 0.0, 0.6))
-	ci.draw_rect(Rect2(bx, y, bw * fr, h), color)
-	ci.draw_rect(Rect2(bx, y, bw * fr, h * 0.45), Color(1.0, 1.0, 1.0, 0.18))
-	ci.draw_rect(Rect2(bx, y, bw, h), Color(0.6, 0.65, 0.75, 1.0), false, 2.0)
-	var vw := f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	ci.draw_string(f, Vector2(bx + (bw - vw) / 2.0, y + h * 0.5 + 5.0), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+static func _bar_row(ci: CanvasItem, f: Font, pos: Vector2, w: float, label: String, frac: float, color: Color, value: int) -> void:
+	ci.draw_string(f, pos + Vector2(0.0, 0.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.MUTED)
+	var val := str(value)
+	ci.draw_string(f, pos + Vector2(w - Ui.text_w(f, val, 13), 0.0), val, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.TEXT)
+	Ui.bar(ci, Rect2(pos.x, pos.y + 8.0, w, 10.0), frac, color)
+
+
+static func _draw_keys(ci: CanvasItem, g: Game, vp: Vector2) -> void:
+	var f := _f(g)
+	var items: Array = ["E  lên / xuống", "P  điện thoại", "V  góc nhìn", "Esc  menu"]
+	var total := 0.0
+	for t in items:
+		total += Ui.text_w(f, t, 13) + 44.0 + 8.0
+	var x := (vp.x - total) * 0.5
+	var y := vp.y - 16.0 - 30.0
+	for t in items:
+		x += Ui.chip(ci, f, Vector2(x, y), t, 13, Ui.TEXT, Color(0.03, 0.06, 0.09, 0.7)).x + 8.0
+
+
+static func _draw_notice_pill(ci: CanvasItem, g: Game, vp: Vector2) -> void:
+	var f := _f(g)
+	var size := 18
+	var tw := Ui.text_w(f, g.notice, size)
+	var w := tw + 44.0
+	var rect := Rect2((vp.x - w) * 0.5, 22.0, w, 42.0)
+	Ui.card(ci, rect, 21, Color(0.03, 0.06, 0.09, 0.88), Ui.ACCENT)
+	ci.draw_string(f, Vector2(rect.position.x + 22.0, rect.position.y + 27.0), g.notice, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Ui.TEXT)
 
 
 static func _draw_inventory(ci: CanvasItem, g: Game, vp: Vector2) -> void:

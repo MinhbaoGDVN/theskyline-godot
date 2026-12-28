@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.4 (Alpha)
+
+### Giao diện
+- Làm lại HUD: thẻ bo góc có viền, thanh máu và thể lực bo tròn, các trạng thái hiển thị dạng chip.
+- Ít chữ hơn: tốc độ và số lớn ở góc trên, phím tắt gọn ở dưới, thông báo dạng viên thuốc.
+- Minimap có khung bo góc.
+
+### Đồ hoạ
+- Làm lại model ô tô: thân, cabin, kính, bánh xe và đèn pha, đèn hậu.
+- Trang trí đường phố: cột đèn ở vỉa hè, cây trong công viên.
+
+### Hiệu năng
+- Mức Thấp giảm số xe NPC xuống 8; mức Vừa còn 12.
+- Khoảng cách chuyển sang mesh cửa sổ ở mức Vừa ngắn hơn, nên tải GPU thấp hơn 1.0.3.
+
 ## 1.0.3 (Alpha)
 
 ### Đồ hoạ

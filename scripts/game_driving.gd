@@ -127,7 +127,7 @@ static func refill_traffic(g: Game, dt: float) -> void:
 	if g.traffic_timer > 0.0:
 		return
 	g.traffic_timer = 1.5
-	if g.traffic.size() < Config.TRAFFIC_COUNT:
+	if g.traffic.size() < Quality.traffic_count():
 		g.traffic.append(NpcCar.random())
 
 

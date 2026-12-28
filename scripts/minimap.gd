@@ -57,7 +57,7 @@ static func draw(ci: CanvasItem, city: City, vehicles: Array, active: int, traff
 	var y0 := MARGIN
 	var s := SIZE / (2.0 * HALF)
 
-	ci.draw_rect(Rect2(x0 - 4.0, y0 - 4.0, SIZE + 8.0, SIZE + 8.0), Color(0.0, 0.0, 0.0, 0.55))
+	Ui.card(ci, Rect2(x0 - 6.0, y0 - 6.0, SIZE + 12.0, SIZE + 12.0), 20)
 	if _base_tex == null or _base_rev != city.revision:
 		_bake(city)
 	ci.draw_texture(_base_tex, Vector2(x0, y0))
@@ -80,6 +80,6 @@ static func draw(ci: CanvasItem, city: City, vehicles: Array, active: int, traff
 	var side := Vector2(-f.y, f.x)
 	ci.draw_colored_polygon(PackedVector2Array([p2 + f * 9.0, p2 - f * 5.0 + side * 5.0, p2 - f * 5.0 - side * 5.0]), Color.RED)
 
-	ci.draw_rect(Rect2(x0, y0, SIZE, SIZE), Color.WHITE, false, 2.0)
+	ci.draw_rect(Rect2(x0, y0, SIZE, SIZE), Ui.BORDER, false, 2.0)
 
 # === End of file ===

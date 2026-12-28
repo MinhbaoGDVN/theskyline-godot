@@ -38,7 +38,7 @@ static func lod_near() -> float:
 			return 120.0
 		Level.HIGH:
 			return 300.0
-	return 200.0
+	return 160.0
 
 
 static func shadows_on() -> bool:
@@ -52,6 +52,16 @@ static func civ_target() -> int:
 		Level.HIGH:
 			return 30
 	return 20
+
+
+## Số xe NPC tối đa
+static func traffic_count() -> int:
+	match level:
+		Level.LOW:
+			return 8
+		Level.HIGH:
+			return Config.TRAFFIC_COUNT
+	return 12
 
 
 static func cycle() -> void:

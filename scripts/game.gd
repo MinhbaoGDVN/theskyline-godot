@@ -128,7 +128,7 @@ func _ready() -> void:
 	for i in range(COIN_TARGET):
 		coins.append(GameWorld.random_coin())
 	traffic = []
-	for i in range(Config.TRAFFIC_COUNT):
+	for i in range(Quality.traffic_count()):
 		traffic.append(NpcCar.random())
 	weather = Weather.new()
 	civs = []
@@ -159,16 +159,18 @@ func _setup_nodes() -> void:
 	# Xe: mỗi loại là một mesh đã gộp (một draw call), không phải scene có nhiều surface
 	for v in vehicles:
 		if VEHICLE_SCENES.has(v.kind):
-			var src := _first_mesh(load(VEHICLE_SCENES[v.kind]) as PackedScene)
 			var mi := MeshInstance3D.new()
-			mi.mesh = Render.merge_model(src)
+			if v.kind == Vehicle.Kind.CAR:
+				mi.mesh = CarModel.mesh()
+			else:
+				mi.mesh = Render.merge_model(_first_mesh(load(VEHICLE_SCENES[v.kind]) as PackedScene))
 			mi.material_override = Render.model_material()
 			add_child(mi)
 			vehicle_nodes.append(mi)
 		else:
 			vehicle_nodes.append(null)
 	# NPC: MultiMesh dùng chung một mesh xe, vẽ cả đàn trong một draw call
-	var car_mesh := Render.merge_model(_first_mesh(load(VEHICLE_SCENES[Vehicle.Kind.CAR]) as PackedScene))
+	var car_mesh := CarModel.mesh()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = car_mesh

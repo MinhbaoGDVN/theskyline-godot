@@ -93,8 +93,7 @@ func drive(dt: float, target: Vector3, speed: float, city: City) -> void:
 func draw(out: MeshBuilder, models: Models) -> void:
 	match kind:
 		Kind.CAR:
-			var m := Transform3D(Basis(Vector3.UP, heading), pos)
-			Render.push_model(out, models.get_car().parts, m)
+			CarModel.append(out, Transform3D(Basis(Vector3.UP, heading), pos))
 			Render.push_box(out, pos + Vector3(0.0, 2.1, 0.0), Vector3(0.8, 0.25, 0.4), Color(0.9, 0.1, 0.1))
 		Kind.FOOT:
 			var p := pos
