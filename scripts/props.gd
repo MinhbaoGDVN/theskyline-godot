@@ -16,6 +16,19 @@ static func obj_parts(name: String) -> Array:
 	return _cache[name]
 
 
+## Bản sao model với màu đổi theo vai trò (mat): roles = {"shirt": Color, ...}. Vai trò không có thì giữ màu gốc.
+static func recolored(name: String, roles: Dictionary) -> Array:
+	var out: Array = []
+	for pt in obj_parts(name):
+		var c := ObjPart.new()
+		c.color = roles.get(pt.mat, pt.color)
+		c.pos = pt.pos
+		c.nor = pt.nor
+		c.mat = pt.mat
+		out.append(c)
+	return out
+
+
 ## Vẽ một model .obj đã nạp với ma trận xf
 static func push_obj(out: MeshBuilder, name: String, xf: Transform3D) -> void:
 	Render.push_model(out, obj_parts(name), xf)

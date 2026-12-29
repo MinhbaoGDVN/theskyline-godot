@@ -98,8 +98,14 @@ static func shade(rgb: Color, n: Vector3) -> Color:
 	# Ánh sáng mặt trời (tương phản rõ) + ánh sáng bầu trời (mặt hướng lên sáng hơn, mặt hướng xuống tối hơn)
 	var sun: float = maxf(n.dot(_light), 0.0)
 	var sky: float = 0.5 + 0.5 * n.y
-	var lit: float = 0.40 + 0.46 * sun + 0.16 * sky
-	return Color(minf(rgb.r * lit, 1.0), minf(rgb.g * lit, 1.0), minf(rgb.b * lit, 1.0), 1.0)
+	var lit: float = 0.52 + 0.44 * sun + 0.16 * sky
+	# Tăng độ bão hoà và độ sáng để màu tươi hơn (áp dụng cho mọi vật thể dựng bằng shade)
+	var r := rgb.r * lit
+	var g := rgb.g * lit
+	var b := rgb.b * lit
+	var lum := 0.3 * r + 0.59 * g + 0.11 * b
+	const SAT := 1.9
+	return Color(clampf(lum + (r - lum) * SAT, 0.0, 1.0), clampf(lum + (g - lum) * SAT, 0.0, 1.0), clampf(lum + (b - lum) * SAT, 0.0, 1.0), 1.0)
 
 
 ## Thêm một tứ giác (2 tam giác) với màu đã đổ bóng

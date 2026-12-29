@@ -11,6 +11,17 @@ class_name GameDraw
 extends RefCounted
 
 
+## Phần màu của quầy hàng theo loại (mái đổi màu theo quầy), nạp một lần
+static var _shop_cache: Dictionary = {}
+
+
+static func _shop_parts(kind: int) -> Array:
+	if not _shop_cache.has(kind):
+		var roof := Color(0.5, 0.35, 0.2) if kind == GameShop.ShopKind.AMMO else Color(0.7, 0.15, 0.1)
+		_shop_cache[kind] = Props.recolored("shop_kiosk", {"roof": roof, "body": Color(0.9, 0.85, 0.7)})
+	return _shop_cache[kind]
+
+
 ## Vẽ một khối đã xoay/tịnh tiến bằng Transform3D
 static func _box_xf(out: MeshBuilder, xf: Transform3D, c: Vector3, s: Vector3, rgb: Color) -> void:
 	Render.push_box_xf(out, xf, c, s, rgb)
@@ -112,7 +123,7 @@ static func _draw_dynamic(g: Game) -> void:
 
 	for c in g.coins:
 		if g.cam.visible(c, 2.0):
-			Render.push_box(verts, c, Vector3(0.9, 0.9, 0.25), Color(1.0, 0.8, 0.2))
+			Props.push_obj(verts, "coin", Transform3D(Basis(), c))
 
 	for s in g.shells:
 		Render.push_box(verts, s.pos, Vector3.ONE * 0.7, Color(1.0, 0.8, 0.2))
@@ -127,10 +138,7 @@ static func _draw_dynamic(g: Game) -> void:
 			var x0 := 490.0
 			var x1: float = s.pos.x - 1.5
 			Render.push_box(verts, Vector3((x0 + x1) * 0.5, 0.12, s.pos.z), Vector3(x1 - x0, 0.04, 8.0), Color(0.25, 0.25, 0.28))
-		var roof := Color(0.5, 0.35, 0.2) if s.kind == GameShop.ShopKind.AMMO else Color(0.7, 0.15, 0.1)
-		Render.push_box(verts, s.pos + Vector3(0.0, 1.5, 0.0), Vector3(3.0, 3.0, 3.0), Color(0.9, 0.85, 0.7))
-		Render.push_box(verts, s.pos + Vector3(0.0, 3.1, 0.0), Vector3(3.6, 0.4, 3.6), roof)
-		Render.push_box(verts, s.pos + Vector3(-1.6, 3.6, 0.0), Vector3(0.2, 0.6, 3.0), roof)
+		Render.push_model(verts, _shop_parts(s.kind), Transform3D(Basis(), s.pos))
 
 	if g.job != null:
 		Render.push_box(verts, g.job.target + Vector3(0.0, 20.0, 0.0), Vector3(2.0, 40.0, 2.0), Color(0.2, 0.9, 0.5))
@@ -150,8 +158,7 @@ static func _draw_dynamic(g: Game) -> void:
 
 	var bp := GameWorld.board_pos()
 	if g.cam.visible(bp, 6.0):
-		Render.push_box(verts, bp + Vector3(0.0, 1.5, 0.0), Vector3(2.0, 3.0, 2.0), Color(0.5, 0.5, 0.55))
-		Render.push_box(verts, bp + Vector3(0.0, 3.2, 0.0), Vector3(2.4, 0.6, 0.3), Color(1.0, 0.85, 0.2))
+		Props.push_obj(verts, "service_board", Transform3D(Basis(), bp))
 
 	# Nhà tù: tường bao và bốn tháp canh
 	var pm := Game.PRISON_CENTER
@@ -202,7 +209,7 @@ static func _draw_dynamic(g: Game) -> void:
 		if g.cam.visible(Vector3(lcx, ltop * 0.5, lcz), ltop):
 			for dz in [-1.6, 1.6]:
 				Render.push_box(verts, Vector3(lcx, ltop * 0.5, lcz + dz), Vector3(0.3, ltop, 0.3), Color(0.5, 0.5, 0.55))
-			Render.push_box(verts, Vector3(lcx, g.lift_y + 1.25, lcz), Vector3(2.5, 2.5, 2.5), Color(0.78, 0.8, 0.84))
+			Props.push_obj(verts, "lift_cabin", Transform3D(Basis(), Vector3(lcx, g.lift_y + 1.25, lcz)))
 
 	g.dynamic_node.mesh = Render.mesh_from(verts) if verts.size() > 0 else null
 

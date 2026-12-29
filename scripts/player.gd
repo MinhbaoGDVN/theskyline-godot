@@ -127,45 +127,27 @@ func draw(out: MeshBuilder, alpha: float, armed: bool, pitch: float) -> void:
 	var bob: float = absf(sin(walk_t * 2.0)) * 0.05 if moving else sin(t * 2.0) * 0.01
 	var base := _tr(p) * _ry(h) * _tr(Vector3(0.0, bob, 0.0))
 
-	var shirt := Color(0.20, 0.45, 0.85)
-	var pants := Color(0.18, 0.18, 0.25)
-	var shoe := Color(0.10, 0.08, 0.08)
-	var skin := Color(0.95, 0.80, 0.65)
-	var hair := Color(0.15, 0.10, 0.07)
-	var dark := Color(0.05, 0.05, 0.05)
-	var belt := Color(0.10, 0.10, 0.10)
-
-	# Hai chân: xoay quanh hông, bước đối nhau
+	# Hai chân: model player_leg, xoay quanh hông, bước đối nhau
 	for sp in [[-1.0, 1.0], [1.0, -1.0]]:
 		var side: float = sp[0]
 		var phase: float = sp[1]
-		var leg := base * _tr(Vector3(side * 0.17, 0.84, 0.0)) * _rx(swing * phase)
-		_part(out, leg * _tr(Vector3(0.0, -0.42, 0.0)) * _sc(Vector3(0.24, 0.84, 0.26)), pants)
-		_part(out, leg * _tr(Vector3(0.0, -0.84 + 0.07, 0.05)) * _sc(Vector3(0.26, 0.14, 0.36)), shoe)
+		Props.push_obj(out, "player_leg", base * _tr(Vector3(side * 0.17, 0.84, 0.0)) * _rx(swing * phase))
 
-	# Thân, thắt lưng, cổ
-	_part(out, base * _tr(Vector3(0.0, 1.19, 0.0)) * _sc(Vector3(0.56, 0.70, 0.32)), shirt)
-	_part(out, base * _tr(Vector3(0.0, 0.90, 0.0)) * _sc(Vector3(0.58, 0.14, 0.34)), belt)
-	_part(out, base * _tr(Vector3(0.0, 1.55, 0.02)) * _sc(Vector3(0.2, 0.08, 0.2)), skin)
+	# Thân và đầu
+	Props.push_obj(out, "player_torso", base)
+	Props.push_obj(out, "player_head", base)
 
-	# Hai tay: xoay quanh vai, đung đưa ngược chiều chân; tay phải giơ súng khi đã trang bị
+	# Hai tay: đung đưa ngược chiều chân; tay phải giơ súng khi đã trang bị
 	for sp in [[-1.0, -1.0], [1.0, 1.0]]:
 		var side: float = sp[0]
 		var phase: float = sp[1]
 		var aiming: bool = armed and side > 0.0
 		var angle: float = (-PI / 2.0 - pitch) if aiming else swing * phase * 0.8
 		var arm := base * _tr(Vector3(side * 0.37, 1.46, 0.0)) * _rx(angle)
-		_part(out, arm * _tr(Vector3(0.0, -0.31, 0.0)) * _sc(Vector3(0.18, 0.62, 0.2)), shirt)
-		_part(out, arm * _tr(Vector3(0.0, -0.69, 0.0)) * _sc(Vector3(0.16, 0.14, 0.18)), skin)
+		Props.push_obj(out, "player_arm", arm)
 		if aiming:
 			var gun := arm * _tr(Vector3(0.0, -0.66, 0.05)) * _rx(PI / 2.0)
 			Render.push_model(out, _pistol_parts(), gun)
-
-	# Đầu, tóc, mắt
-	_part(out, base * _tr(Vector3(0.0, 1.76, 0.0)) * _sc(Vector3(0.40, 0.42, 0.40)), skin)
-	_part(out, base * _tr(Vector3(0.0, 1.95, -0.01)) * _sc(Vector3(0.42, 0.10, 0.42)), hair)
-	_part(out, base * _tr(Vector3(-0.09, 1.78, 0.2)) * _sc(Vector3(0.07, 0.06, 0.02)), dark)
-	_part(out, base * _tr(Vector3(0.09, 1.78, 0.2)) * _sc(Vector3(0.07, 0.06, 0.02)), dark)
 
 
 static func _cube_parts() -> Array:

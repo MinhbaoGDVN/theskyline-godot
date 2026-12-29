@@ -15,10 +15,13 @@ const TRIM := Color(0.16, 0.16, 0.18)
 static var _mesh: ArrayMesh = null
 
 
-## Thêm xe vào out với ma trận xf (thế giới)
+## Thêm xe vào out với ma trận xf: nạp từ player_car.obj
 static func append(out: MeshBuilder, xf: Transform3D) -> void:
 	Props.push_obj(out, "player_car", xf)
-	return
+
+
+## Dựng hình học xe bằng code (nguồn để xuất player_car.obj khi chỉnh model)
+static func build(out: MeshBuilder, xf: Transform3D) -> void:
 	# Gầm và thân dưới
 	Render.push_box_xf(out, xf, Vector3(0, 0.56, 0), Vector3(1.9, 0.62, 4.2), BODY)
 	# Nắp capo và đuôi xe, vát nhẹ bằng hộp mỏng
@@ -34,6 +37,13 @@ static func append(out: MeshBuilder, xf: Transform3D) -> void:
 	# Cản trước và sau
 	Render.push_box_xf(out, xf, Vector3(0, 0.3, 2.14), Vector3(1.86, 0.22, 0.12), TRIM)
 	Render.push_box_xf(out, xf, Vector3(0, 0.3, -2.14), Vector3(1.86, 0.22, 0.12), TRIM)
+	# Lưới tản nhiệt phía trước và cánh lướt phía sau, gương chiếu hậu
+	Render.push_box_xf(out, xf, Vector3(0, 0.62, 2.12), Vector3(1.2, 0.26, 0.05), TRIM)
+	Render.push_box_xf(out, xf, Vector3(0, 1.52, -1.92), Vector3(1.5, 0.08, 0.3), BODY_DARK)
+	Render.push_box_xf(out, xf, Vector3(0.6, 1.3, -1.92), Vector3(0.06, 0.22, 0.06), TRIM)
+	Render.push_box_xf(out, xf, Vector3(-0.6, 1.3, -1.92), Vector3(0.06, 0.22, 0.06), TRIM)
+	Render.push_box_xf(out, xf, Vector3(1.0, 1.02, 0.55), Vector3(0.2, 0.12, 0.14), TRIM)
+	Render.push_box_xf(out, xf, Vector3(-1.0, 1.02, 0.55), Vector3(0.2, 0.12, 0.14), TRIM)
 	# Đèn pha và đèn hậu
 	Render.push_box_xf(out, xf, Vector3(0.62, 0.7, 2.11), Vector3(0.36, 0.16, 0.06), HEAD)
 	Render.push_box_xf(out, xf, Vector3(-0.62, 0.7, 2.11), Vector3(0.36, 0.16, 0.06), HEAD)

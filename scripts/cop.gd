@@ -96,11 +96,6 @@ func draw(out: MeshBuilder, models: Models) -> void:
 			CarModel.append(out, Transform3D(Basis(Vector3.UP, heading), pos))
 			Render.push_box(out, pos + Vector3(0.0, 2.1, 0.0), Vector3(0.8, 0.25, 0.4), Color(0.9, 0.1, 0.1))
 		Kind.FOOT:
-			var p := pos
-			Render.push_box(out, p + Vector3(-0.2, 0.42, 0.0), Vector3(0.24, 0.84, 0.26), Color(0.1, 0.1, 0.18))
-			Render.push_box(out, p + Vector3(0.2, 0.42, 0.0), Vector3(0.24, 0.84, 0.26), Color(0.1, 0.1, 0.18))
-			Render.push_box(out, p + Vector3(0.0, 1.19, 0.0), Vector3(0.56, 0.70, 0.32), Color(0.12, 0.25, 0.6))
-			Render.push_box(out, p + Vector3(0.0, 1.76, 0.0), Vector3(0.40, 0.42, 0.40), Color(0.95, 0.8, 0.65))
-			Render.push_box(out, p + Vector3(0.0, 1.98, 0.0), Vector3(0.44, 0.12, 0.44), Color(0.1, 0.1, 0.12))
+			Props.push_obj(out, "cop_foot", Transform3D(Basis(), pos))
 
 # === End of file ===

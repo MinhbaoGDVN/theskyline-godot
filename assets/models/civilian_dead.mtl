@@ -1,0 +1,12 @@
+newmtl pants
+Kd 0.1800 0.1800 0.2500
+
+newmtl shirt
+Kd 0.2000 0.4500 0.8500
+
+newmtl skin
+Kd 0.9500 0.8000 0.6500
+
+newmtl hair
+Kd 0.1500 0.1000 0.0700
+

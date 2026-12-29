@@ -1,0 +1,9 @@
+newmtl pole
+Kd 0.6200 0.6600 0.7200
+
+newmtl cloth
+Kd 0.0100 0.5800 0.9900
+
+newmtl stripe
+Kd 1.0000 1.0000 1.0000
+

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7 (Alpha)
+
+### Đồ hoạ và model
+- Màu rất tươi: xe, nhà, cây, đường, vỉa hè và công viên đều được tăng độ bão hoà và độ sáng.
+- Model nhân vật, dân thường, công an, đồng xu, quầy hàng, bảng dịch vụ, thang máy và cờ đường phố đều có file `.obj`.
+- Dân thường có màu áo, quần, tóc riêng cho từng người.
+- Ô tô có thêm lưới tản nhiệt, cánh lướt đuôi và gương chiếu hậu.
+- Đường phố có cờ và cây ở vỉa hè.
+
 ## 1.0.6 (Alpha)
 
 ### Giao diện
@@ -63,7 +72,8 @@
 ## 1.0.1 (Alpha)
 
 ### Tối ưu
-- Cửa sổ có LOD: nhà gần (trong 260 m) có đầy đủ cửa sổ, nhà xa chỉ có khối tường. Số tam giác trong tầm nhìn giảm gần một nửa.
+- Nhà được gom theo ô (mỗi khối một ô), mỗi ô là một mesh và được ẩn theo khung nhìn và khoảng vẽ.
+- Khoảng vẽ mức Thấp và Vừa được rút ngắn để giảm tải.
 - Xe của người chơi gộp thành một mesh (một draw call mỗi loại xe). Xe NPC dùng MultiMesh: cả đàn vẽ trong một draw call.
 - Số draw call mỗi frame giảm từ khoảng 170 xuống khoảng 55.
 

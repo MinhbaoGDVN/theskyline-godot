@@ -11,6 +11,7 @@ extends RefCounted
 ## Trạng thái đang gom của một nhóm mặt cùng màu (struct Current trong Rust)
 class Current:
 	var color: Color = Color(0.8, 0.8, 0.8, 1.0)
+	var mat: String = ""
 	var tris: Array = []
 
 
@@ -55,6 +56,7 @@ static func parse_obj(text: String, mtl_text: String) -> Array:
 				# Kết thúc một mảng màu trước khi đổi màu, để các mặt không bị nhuộm sai màu
 				flush(cur, parts)
 				cur.color = mtl.get(tok[1], Color(0.8, 0.8, 0.8, 1.0))
+				cur.mat = tok[1]
 
 	flush(cur, parts)
 	return parts
@@ -82,6 +84,7 @@ static func flush(cur: Current, parts: Array) -> void:
 
 	var part := ObjPart.new()
 	part.color = cur.color
+	part.mat = cur.mat
 	part.pos = pos
 	part.nor = nor
 	parts.append(part)

@@ -115,36 +115,30 @@ func ray_hit(o: Vector3, d: Vector3, rng: float):
 	return null
 
 
+var _parts: Array = []
+var _dead_parts_cache: Array = []
+
+
+## Màu theo vai trò của từng người dân (áo, tóc, da... riêng)
+func _roles() -> Dictionary:
+	return {"shirt": shirt, "pants": pants, "skin": skin, "hair": hair,
+		"shoe": Color(0.10, 0.08, 0.07), "belt": Color(0.14, 0.10, 0.08),
+		"dark": Color(0.08, 0.08, 0.10), "mouth": Color(0.55, 0.25, 0.22)}
+
+
 func draw(out: MeshBuilder) -> void:
-	# Xoay theo hướng đi: Basis(UP, heading) cho đúng công thức (x cos + z sin, y, z cos - x sin) của bản Rust
 	var xf := Transform3D(Basis(Vector3.UP, heading), pos)
 	if dead:
-		# Nằm ngửa: chân, thân, đầu nối nhau trên mặt đất
-		Render.push_box_xf(out, xf, Vector3(0.0, 0.14, -0.45), Vector3(0.50, 0.26, 0.84), pants)
-		Render.push_box_xf(out, xf, Vector3(0.0, 0.18, 0.32), Vector3(0.56, 0.32, 0.70), shirt)
-		Render.push_box_xf(out, xf, Vector3(0.0, 0.22, 0.89), Vector3(0.40, 0.40, 0.42), skin)
-		Render.push_box_xf(out, xf, Vector3(0.0, 0.22, 1.14), Vector3(0.42, 0.42, 0.08), hair)
+		if _dead_parts_cache.is_empty():
+			_dead_parts_cache = Props.recolored("civilian_dead", _roles())
+		Render.push_model(out, _dead_parts_cache, xf)
 		return
-	var swing := sin(walk) * 0.18
-	for side: float in [-1.0, 1.0]:
-		var z: float = swing * side
-		# Chân và giày
-		Render.push_box_xf(out, xf, Vector3(0.15 * side, 0.48, z), Vector3(0.24, 0.72, 0.26), pants)
-		Render.push_box_xf(out, xf, Vector3(0.15 * side, 0.06, z + 0.05), Vector3(0.26, 0.12, 0.36), Color(0.10, 0.08, 0.07))
-		# Tay áo và bàn tay, vung ngược với chân
-		Render.push_box_xf(out, xf, Vector3(0.37 * side, 1.30, -z * 0.5), Vector3(0.17, 0.46, 0.20), shirt)
-		Render.push_box_xf(out, xf, Vector3(0.37 * side, 0.91, -z * 0.8), Vector3(0.15, 0.32, 0.17), skin)
-		# Mắt
-		Render.push_box_xf(out, xf, Vector3(0.09 * side, 1.80, 0.205), Vector3(0.07, 0.07, 0.02), Color(0.08, 0.08, 0.10))
-	Render.push_box_xf(out, xf, Vector3(0.0, 0.88, 0.0), Vector3(0.54, 0.10, 0.30), Color(0.14, 0.10, 0.08))  # thắt lưng
-	Render.push_box_xf(out, xf, Vector3(0.0, 1.23, 0.0), Vector3(0.56, 0.62, 0.32), shirt)
-	Render.push_box_xf(out, xf, Vector3(0.0, 1.76, 0.0), Vector3(0.40, 0.42, 0.40), skin)
-	Render.push_box_xf(out, xf, Vector3(0.0, 1.66, 0.205), Vector3(0.14, 0.04, 0.02), Color(0.55, 0.25, 0.22))  # miệng
-	# Tóc: đỉnh đầu và sau gáy
-	Render.push_box_xf(out, xf, Vector3(0.0, 2.00, -0.01), Vector3(0.44, 0.10, 0.44), hair)
-	var back: float = 0.56 if long_hair else 0.28
-	Render.push_box_xf(out, xf, Vector3(0.0, 1.97 - back * 0.5, -0.22), Vector3(0.44, back, 0.08), hair)
+	if _parts.is_empty():
+		_parts = Props.recolored("civilian", _roles())
+	Render.push_model(out, _parts, xf)
 	if help:
-		Render.push_box_xf(out, xf, Vector3(0.0, 2.7, 0.0), Vector3(0.2, 0.6, 0.2), Color(1.0, 0.85, 0.1))
+		# Dấu nhận biết người cần giúp: đồng xu nhỏ trên đầu
+		Props.push_obj(out, "coin", Transform3D(Basis(), pos + Vector3(0.0, 2.7, 0.0)))
+
 
 # === End of file ===

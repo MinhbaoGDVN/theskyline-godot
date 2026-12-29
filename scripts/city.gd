@@ -31,13 +31,11 @@ var _shadow_node: MeshInstance3D = null
 var _shadow_cells: Dictionary = {}
 ## Mỗi ô 3x3 khối là một mesh duy nhất. Ô (Vector2i) -> MeshInstance3D
 var _cell_nodes: Dictionary = {}
-## Mesh xa (chỉ có tường) của từng ô
-var _cell_far: Dictionary = {}
 ## Các ô cần dựng lại, thực hiện ở _process
 var _dirty: Dictionary = {}
 ## Tăng mỗi khi danh sách nhà thay đổi
 var revision: int = 0
-const CELL_SIZE: float = Config.BLOCK * 3.0
+const CELL_SIZE: float = Config.BLOCK * 1.0
 
 
 static func is_lit(i: int, j: int, seed_v: int) -> bool:
@@ -122,9 +120,9 @@ static func make_building(c: Vector2, hw: float, hd: float) -> Building:
 ## Dựng toàn bộ thành phố: mặt đất, lưới đường, vỉa hè, công viên và nhà
 func generate() -> void:
 	var batch := Batch.new()
-	var grass := Color(0.42, 0.61, 0.29)
-	var sidewalk := Color(0.6, 0.6, 0.6)
-	var park := Color(0.25, 0.56, 0.25)
+	var grass := Color(0.5, 0.85, 0.3)
+	var sidewalk := Color(0.72, 0.72, 0.74)
+	var park := Color(0.3, 0.8, 0.3)
 
 	batch.push_box(Vector3(0.0, -0.05, 0.0), Vector3(4000.0, 0.1, 4000.0), grass)
 
@@ -156,6 +154,14 @@ func generate() -> void:
 				var k := posmod(i * 3 + j * 5, 4)
 				var lp := Vector3(c.x + corners[k].x * half_v, 0.1, c.y + corners[k].y * half_v)
 				Props.lamp(street, Transform3D.IDENTITY, lp)
+
+			# Cờ ở góc đối diện cột đèn (một phần ba số ô) và cây ở góc kế bên (một phần tư số ô)
+			var kf := posmod(posmod(i * 3 + j * 5, 4) + 2, 4)
+			if posmod(i + j, 3) == 0:
+				Props.push_obj(street, "street_flag", Transform3D(Basis(), Vector3(c.x + corners[kf].x * half_v, 0.1, c.y + corners[kf].y * half_v)))
+			var kt := posmod(posmod(i * 3 + j * 5, 4) + 1, 4)
+			if posmod(i * 2 + j, 4) == 1:
+				Props.tree(street, Transform3D.IDENTITY, Vector3(c.x + corners[kt].x * half_v, 0.1, c.y + corners[kt].y * half_v), Color(0.2, 0.6, 0.25))
 
 			if Config.rnd(0.0, 1.0) < 0.5:
 				_register(make_building(c, Config.rnd(8.0, 26.0), Config.rnd(8.0, 26.0)))
@@ -204,10 +210,7 @@ func _process(_delta: float) -> void:
 ## Áp dụng mức chất lượng hiện tại cho các ô nhà đã dựng (khoảng hiển thị và bóng)
 func refresh_quality() -> void:
 	for cell in _cell_nodes.keys():
-		_cell_nodes[cell].visibility_range_end = Quality.lod_near()
-	for cell in _cell_far.keys():
-		_cell_far[cell].visibility_range_begin = Quality.lod_near()
-		_cell_far[cell].visibility_range_end = Quality.draw_dist()
+		_cell_nodes[cell].visibility_range_end = Quality.draw_dist()
 	for cell in _shadow_cells.keys():
 		_shadow_cells[cell].visible = Quality.shadows_on()
 		_shadow_cells[cell].visibility_range_end = Quality.draw_dist()
@@ -222,18 +225,14 @@ func _flush() -> void:
 
 func _rebuild_cell(cell: Vector2i) -> void:
 	var full := MeshBuilder.new()
-	var solid := MeshBuilder.new()
 	for b in buildings:
 		if b.cell == cell:
-			solid.append_builder(b.verts)
 			full.append_builder(b.verts)
 			full.append_builder(b.win)
-	if solid.size() == 0:
+	if full.size() == 0:
 		_drop_cell_node(_cell_nodes, cell)
-		_drop_cell_node(_cell_far, cell)
 		return
-	_set_cell_node(_cell_nodes, cell, full, 0.0, Quality.lod_near())
-	_set_cell_node(_cell_far, cell, solid, Quality.lod_near(), Quality.draw_dist())
+	_set_cell_node(_cell_nodes, cell, full, 0.0, Quality.draw_dist())
 
 
 func _set_cell_node(nodes: Dictionary, cell: Vector2i, mb: MeshBuilder, vis_begin: float, vis_end: float) -> void:

@@ -48,24 +48,13 @@ static func _k(lo: float) -> float:
 
 
 static func draw_dist() -> float:
-	var base := 1000.0
+	var base := 800.0
 	match _base():
 		Level.LOW:
-			base = 650.0
+			base = 420.0
 		Level.HIGH:
-			base = 1500.0
+			base = 1200.0
 	return base * _k(0.55)
-
-
-## Dưới khoảng này nhà dùng mesh có cửa sổ; xa hơn chỉ dùng khối tường
-static func lod_near() -> float:
-	var base := 160.0
-	match _base():
-		Level.LOW:
-			base = 120.0
-		Level.HIGH:
-			base = 300.0
-	return base * _k(0.6)
 
 
 static func shadows_on() -> bool:
