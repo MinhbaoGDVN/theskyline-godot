@@ -35,6 +35,11 @@ const HEAD_Y: Array = [[110.0, "ÂM THANH"], [286.0, "ĐIỀU KHIỂN"], [366.0,
 
 var screen: Screen = Screen.MENU
 var sel: int = 0
+## Tab đang mở trong Cài đặt: 0 Âm thanh, 1 Điều khiển, 2 Hiển thị
+var tab: int = 0
+var _tab_x: float = -1.0
+var _enter_ms: int = 0
+var _last_screen: int = -1
 var bg: Texture2D = null
 
 
@@ -67,7 +72,7 @@ func _init() -> void:
 
 
 static func _gold() -> Color:
-	return Color(0.97, 0.72, 0.16, 1.0)
+	return Ui.ACCENT
 
 
 static func _pct(v: float) -> int:
@@ -110,14 +115,17 @@ func _main_frame(ci: CanvasItem, font: Font) -> int:
 
 	var m := _mouse(ci)
 	var result := MenuResult.NONE
+	var t := _since_enter()
 	for i in range(MAIN_ITEMS.size()):
 		var by := y0 + i * BTN_GAP
-		var hover := _inside(m.x, m.y, x, by, BTN_W, BTN_H)
+		var pt := _ease_out((t - 0.1 - 0.08 * i) / 0.4)
+		var bx := x - (1.0 - pt) * 60.0
+		var hover := _inside(m.x, m.y, bx, by, BTN_W, BTN_H)
 		if hover:
 			sel = i
 		var selected := i == sel
 		var clicked := (hover and Keys.mouse_pressed(MOUSE_BUTTON_LEFT)) or (selected and Keys.pressed(KEY_ENTER))
-		_draw_button(ci, font, MAIN_ITEMS[i], x, by, BTN_W, BTN_H, 30, selected)
+		_draw_button(ci, font, MAIN_ITEMS[i], bx, by, BTN_W, BTN_H, 30, selected)
 		if clicked:
 			match i:
 				0:
@@ -170,15 +178,46 @@ func _credits_frame(ci: CanvasItem, font: Font) -> int:
 	return MenuResult.NONE
 
 
+## Các hàng theo từng tab (chỉ số hàng: 0-2 âm thanh, 3 đảo máy bay, 4 chất lượng, 5 thời tiết, 6 hướng dẫn)
+const TAB_ROWS: Array = [[0, 1, 2], [3], [4, 5, 6]]
+const TAB_NAMES: Array = ["Âm thanh", "Điều khiển", "Hiển thị"]
+const BACK_ROW: int = 7
+
+
 func _settings_frame(ci: CanvasItem, font: Font) -> int:
 	var vp := ci.get_viewport_rect().size
 	var w := vp.x
 	var s := vp.y / 720.0
-	var x0 := (w - SET_W) / 2.0
-	_draw_panel(ci, x0 - 28.0, 90.0 * s, SET_W + 56.0, 530.0 * s)
-	for h in HEAD_Y:
-		_centered(ci, font, h[1], w / 2.0, h[0] * s, 22, _gold())
+	var t := _since_enter()
+	var pw := SET_W + 48.0
+	var x0 := (w - pw) / 2.0
+	var inner := x0 + 24.0
+	var bw := pw - 48.0
+	var rise := (1.0 - _ease_out(t / 0.45)) * 24.0 * s
+	var oy := rise
 
+	# Khung chính và tiêu đề
+	_draw_panel(ci, x0, 70.0 * s + oy, pw, 620.0 * s)
+	_centered(ci, font, "CÀI ĐẶT", w / 2.0, 116.0 * s + oy, 28, Color.WHITE)
+
+	# Thanh tab: ba nút bo góc, tab đang mở có nền xanh
+	var tab_w := (bw - 12.0) / 3.0
+	var tab_h := 36.0 * s
+	var tab_y := 140.0 * s + oy
+	var m := _mouse(ci)
+	for i in range(TAB_NAMES.size()):
+		var tx := inner + i * (tab_w + 6.0)
+		var active := i == tab
+		var hover := _inside(m.x, m.y, tx, tab_y, tab_w, tab_h)
+		if hover and Keys.mouse_pressed(MOUSE_BUTTON_LEFT) and not active:
+			tab = i
+			sel = TAB_ROWS[tab][0]
+		var fill := Color(0.01, 0.58, 0.99, 0.95) if active else Color(0.06, 0.09, 0.13, 0.9)
+		var edge := Color(0.55, 0.85, 1.0, 0.9) if active else Ui.BORDER
+		Ui.card(ci, Rect2(tx, tab_y, tab_w, tab_h), 12, fill, edge)
+		_centered(ci, font, TAB_NAMES[i], tx + tab_w / 2.0, tab_y + tab_h * 0.5 + 6.0 * s, 16, Color.WHITE if active else Ui.MUTED)
+
+	# Dữ liệu hiển thị
 	var master := master_volume()
 	var music := music_volume()
 	var sfx := sfx_volume()
@@ -189,35 +228,38 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 		"Âm lượng tổng: %d%%" % _pct(master),
 		"Nhạc nền: %d%%" % _pct(music),
 		"Hiệu ứng: %d%%" % _pct(sfx),
-		"Đảo ngược điều khiển máy bay: %s" % _onoff(invert),
-		"Chất lượng đồ hoạ: %s" % Quality.name_of(Quality.level),
+		"Đảo ngược máy bay: %s" % _onoff(invert),
+		"Chất lượng: %s" % Quality.name_of(Quality.level),
 		"Thông báo thời tiết: %s" % _onoff(notice),
-		"Hướng dẫn điều khiển: %s" % _onoff(help),
-		"Quay lại",
+		"Hướng dẫn phím: %s" % _onoff(help),
 	]
 
-	var m := _mouse(ci)
-	var left := Keys.pressed(KEY_LEFT) or Keys.pressed(KEY_A)
-	var right := Keys.pressed(KEY_RIGHT) or Keys.pressed(KEY_D)
 	var toggle_invert := false
 	var toggle_notice := false
-	var toggle_quality := false
 	var toggle_help := false
+	var toggle_quality := false
 	var back := false
-	for i in range(SET_ROWS):
-		var bw := BTN_W if i == SET_ROWS - 1 else SET_W
-		var bh := SET_H * s
-		var bx := (w - bw) / 2.0
-		var by: float = ROW_Y[i] * s
-		var hover := _inside(m.x, m.y, bx, by, bw, bh)
+	var rows: Array = TAB_ROWS[tab]
+	var left := Keys.pressed(KEY_LEFT) or Keys.pressed(KEY_A)
+	var right := Keys.pressed(KEY_RIGHT) or Keys.pressed(KEY_D)
+	if not (rows.has(sel) or sel == BACK_ROW):
+		sel = rows[0]
+
+	# Hàng của tab đang mở, xếp từ trên xuống, có hiệu ứng xuất hiện lần lượt
+	var row_h := 46.0 * s
+	for k in range(rows.size()):
+		var i: int = rows[k]
+		var delay := 0.06 * k
+		var pt := _ease_out((t - 0.15 - delay) / 0.35)
+		var ry := (206.0 + k * 56.0) * s + oy + (1.0 - pt) * 18.0 * s
+		var hover := _inside(m.x, m.y, inner, ry, bw, row_h)
 		if hover:
 			sel = i
 		var selected := i == sel
 		var clicked := (hover and Keys.mouse_pressed(MOUSE_BUTTON_LEFT)) or (selected and Keys.pressed(KEY_ENTER))
-		_draw_button(ci, font, labels[i], bx, by, bw, bh, 26, selected)
+		_draw_button(ci, font, labels[i], inner, ry, bw, row_h, 18, selected)
 
 		if i < 3:
-			# Thanh trượt nằm ngay trong nút
 			var cur: float
 			match i:
 				0:
@@ -226,13 +268,13 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 					cur = music
 				_:
 					cur = sfx
-			var px := bx + 16.0
-			var pw := bw - 32.0
-			var py := by + bh - 12.0
-			ci.draw_rect(Rect2(px, py, pw, 6.0), Color(0.0, 0.0, 0.0, 0.55))
-			ci.draw_rect(Rect2(px, py, pw * cur, 6.0), _gold())
+			var px := inner + 16.0
+			var pw2 := bw - 32.0
+			var py := ry + row_h - 9.0
+			ci.draw_rect(Rect2(px, py, pw2, 4.0), Color(0.0, 0.0, 0.0, 0.5))
+			ci.draw_rect(Rect2(px, py, pw2 * cur, 4.0), Ui.ACCENT)
 			if hover and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-				_set_slider(i, (m.x - px) / pw)
+				_set_slider(i, (m.x - px) / pw2)
 			if selected:
 				if left:
 					_set_slider(i, cur - 0.05)
@@ -248,13 +290,34 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 					toggle_notice = true
 				6:
 					toggle_help = true
-				_:
-					back = true
 
+	# Nút Quay lại ở dưới cùng
+	var bk_w := 240.0 * s
+	var bk_x := (w - bk_w) / 2.0
+	var bk_y := 620.0 * s + oy
+	var bk_hover := _inside(m.x, m.y, bk_x, bk_y, bk_w, 40.0 * s)
+	if bk_hover:
+		sel = BACK_ROW
+	var bk_clicked := (bk_hover and Keys.mouse_pressed(MOUSE_BUTTON_LEFT)) or (sel == BACK_ROW and Keys.pressed(KEY_ENTER))
+	_draw_button(ci, font, "Quay lại", bk_x, bk_y, bk_w, 40.0 * s, 18, sel == BACK_ROW)
+	if bk_clicked:
+		back = true
+
+	# Điều hướng: lên/xuống trong tab, phím 1-3 đổi tab
+	var order: Array = rows.duplicate()
+	order.append(BACK_ROW)
+	var pos := order.find(sel)
 	if Keys.pressed(KEY_UP) or Keys.pressed(KEY_W):
-		sel = (sel + SET_ROWS - 1) % SET_ROWS
+		pos = maxi(pos - 1, 0)
+		sel = order[pos]
 	if Keys.pressed(KEY_DOWN) or Keys.pressed(KEY_S):
-		sel = (sel + 1) % SET_ROWS
+		pos = mini(pos + 1, order.size() - 1)
+		sel = order[pos]
+	for k in range(TAB_NAMES.size()):
+		if Keys.pressed(KEY_1 + k) and tab != k:
+			tab = k
+			sel = TAB_ROWS[tab][0]
+
 	if toggle_invert:
 		Controls.set_invert_plane(not invert)
 	if toggle_quality:
@@ -267,6 +330,19 @@ func _settings_frame(ci: CanvasItem, font: Font) -> int:
 		screen = Screen.MENU
 		sel = 1
 	return MenuResult.NONE
+
+
+## Thời gian (giây) kể từ khi mở màn hiện tại, dùng cho animation
+func _since_enter() -> float:
+	if int(screen) != _last_screen:
+		_last_screen = int(screen)
+		_enter_ms = Time.get_ticks_msec()
+	return (Time.get_ticks_msec() - _enter_ms) / 1000.0
+
+
+static func _ease_out(t: float) -> float:
+	var x := clampf(t, 0.0, 1.0)
+	return 1.0 - pow(1.0 - x, 3.0)
 
 
 static func _set_slider(i: int, v: float) -> void:
@@ -294,7 +370,8 @@ static func _draw_panel(ci: CanvasItem, x: float, y: float, w: float, h: float) 
 static func _draw_button(ci: CanvasItem, font: Font, label: String, x: float, y: float, w: float, h: float, size: int, selected: bool) -> void:
 	# Nút bo góc: đang chọn thì nền xanh sáng, còn lại nền tối có viền mỏng
 	if selected:
-		Ui.card(ci, Rect2(x, y, w, h), 14, Color(0.01, 0.58, 0.99, 0.92), Color(0.55, 0.85, 1.0, 0.9))
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 5.0)
+		Ui.card(ci, Rect2(x, y, w, h), 14, Color(0.01, 0.58, 0.99, 0.92), Color(0.55, 0.85, 1.0, 0.45 + 0.5 * pulse))
 		var cy := y + h / 2.0
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + 22.0, cy - 8.0), Vector2(x + 22.0, cy + 8.0), Vector2(x + 32.0, cy)]), Color.WHITE)
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + w - 22.0, cy - 8.0), Vector2(x + w - 22.0, cy + 8.0), Vector2(x + w - 32.0, cy)]), Color.WHITE)

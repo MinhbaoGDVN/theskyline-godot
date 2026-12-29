@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.6 (Alpha)
+
+### Giao diện
+- Cài đặt chia thành ba tab rõ ràng: Âm thanh, Điều khiển, Hiển thị.
+- Bảng màu xanh dương đồng bộ trên toàn bộ menu, bỏ màu vàng.
+- Có animation: các nút trượt vào khi mở menu, các hàng trong Cài đặt hiện lần lượt, nút đang chọn có hiệu ứng sáng nhịp nhàng.
+
+### Sửa
+- Cửa sổ game không còn viền đen hai bên khi phóng to: giao diện lấp đầy cửa sổ.
+
 ## 1.0.5 (Alpha)
 
 ### Thêm
